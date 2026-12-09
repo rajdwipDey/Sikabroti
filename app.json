@@ -1,14 +1,14 @@
 {
   "expo": {
-    "name": "Teaching Portal",
-    "slug": "teaching-portal",
+    "name": "Sikabroti",
+    "slug": "sikabroti",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.teachingportal.app"
+      "bundleIdentifier": "com.sikabroti.app"
     },
     "android": {
       "adaptiveIcon": {
@@ -18,13 +18,14 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.teachingportal.app"
+      "package": "com.sikabroti.app"
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
       "expo-video"
-    ]
+    ],
+    "scheme": "sikabroti"
   }
 }

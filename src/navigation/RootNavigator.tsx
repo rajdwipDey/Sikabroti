@@ -40,7 +40,7 @@ function Tabs() {
         ),
       })}
     >
-      <Tab.Screen name="Home" component={HomeScreen} options={{ title: 'Teaching Portal', tabBarLabel: 'Home' }} />
+      <Tab.Screen name="Home" component={HomeScreen} options={{ title: 'Sikabroti', tabBarLabel: 'Home' }} />
       <Tab.Screen name="Courses" component={CoursesScreen} options={{ title: 'Courses & Batches', tabBarLabel: 'Courses' }} />
       <Tab.Screen name="Live" component={LiveClassesScreen} options={{ title: 'Online Classes', tabBarLabel: 'Live' }} />
       <Tab.Screen name="Recordings" component={RecordingsScreen} options={{ title: 'Recordings' }} />

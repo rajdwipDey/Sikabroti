@@ -32,7 +32,7 @@ type Ctx = State & {
   reset: () => void;
 };
 
-const STORAGE_KEY = 'teaching-portal-state-v1';
+const STORAGE_KEY = 'sikabroti-state-v1';
 const AppContext = createContext<Ctx | null>(null);
 
 const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);

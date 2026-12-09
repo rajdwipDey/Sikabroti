@@ -1,4 +1,4 @@
-# Teaching Portal (React Native / Expo)
+# Sikabroti – Teaching Portal (React Native / Expo)
 
 A mobile teaching portal built with **Expo SDK 58 · React Native 0.88 · React 19 · TypeScript**.
 
