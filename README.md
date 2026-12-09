@@ -1,0 +1,45 @@
+# Teaching Portal (React Native / Expo)
+
+A mobile teaching portal built with **Expo SDK 58 · React Native 0.88 · React 19 · TypeScript**.
+
+## Features
+
+| Section | What it does |
+|---|---|
+| **Home** | Dashboard: enrolled counts, upcoming/live classes for your batches, "continue watching" |
+| **Courses** | Browse & search courses, filter by subject, syllabus, price, buy or enroll free, "My Learning" |
+| **Batches** | Batch list (schedule, timing, mode, seats left, ongoing/starting soon), join batch, class timetable |
+| **Document purchase** | Store of notes, e-books, question banks, test series; checkout with coupons (`LEARN10`, `STUDENT20`), GST, payment method; "My Library" to open/download purchased PDFs |
+| **Online classes** | Upcoming/Completed, grouped by day, live countdown, "LIVE NOW" status, join via Zoom/Meet link (unlocks 10 min before start), reminders, attendance mark |
+| **Recordings** | Lectures unlocked by course/batch enrollment, subject filter, search, bookmarks, video player (expo-video) with ±10s, 0.75×–2× speed, picture-in-picture, auto-resume from last position, watch progress, timestamped notes, "Up next" |
+
+State (enrollments, purchases, bookmarks, watch progress, reminders) is saved on-device with AsyncStorage.
+
+## Run
+
+```bash
+npm install
+npx expo start        # scan the QR code with Expo Go, or press a / i for emulator
+npx expo run:android  # native dev build (expo-video PiP works best in a dev build)
+npx expo run:ios
+```
+
+## Project structure
+
+```
+App.tsx
+src/
+  navigation/   bottom tabs + stack (RootNavigator.tsx, types.ts)
+  screens/      Home, Courses, CourseDetail, BatchDetail, LiveClasses, LiveRoom,
+                Recordings, Player, Documents, DocumentDetail, Checkout
+  components/   shared UI (Card, Button, Badge, Segmented, Chips, SearchBar…)
+  context/      AppContext – persisted app state
+  data/         types.ts + mockData.ts (replace with your API)
+```
+
+## Going to production
+
+- Replace `src/data/mockData.ts` with API calls to your backend.
+- `CheckoutScreen` simulates payment — plug in Razorpay/Stripe and verify payments server-side.
+- Add authentication (student/teacher login) and push notifications (`expo-notifications`) for class reminders.
+- Serve recordings via signed/HLS URLs to protect paid content.
