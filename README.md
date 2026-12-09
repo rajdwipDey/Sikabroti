@@ -43,3 +43,26 @@ src/
 - `CheckoutScreen` simulates payment — plug in Razorpay/Stripe and verify payments server-side.
 - Add authentication (student/teacher login) and push notifications (`expo-notifications`) for class reminders.
 - Serve recordings via signed/HLS URLs to protect paid content.
+
+## Building an installable app
+
+### Option A – Expo cloud build (easiest, no Android Studio needed)
+
+```bash
+npm install -g eas-cli
+eas login                                   # free Expo account
+eas build -p android --profile preview      # → downloadable .apk (install directly on phones)
+eas build -p android --profile production   # → .aab for Google Play
+eas build -p ios --profile production       # → iOS build (needs Apple Developer account)
+```
+
+### Option B – Local APK build (needs JDK 17 + Android SDK)
+
+```bash
+npx expo prebuild --platform android
+cd android
+./gradlew assembleRelease
+# APK: android/app/build/outputs/apk/release/app-release.apk
+```
+
+The release build is signed with the debug key by default; create your own keystore before publishing to the Play Store.
