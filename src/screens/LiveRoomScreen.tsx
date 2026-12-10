@@ -73,7 +73,7 @@ export default function LiveRoomScreen({ route, navigation }: Props) {
         )
       ) : (
         <>
-          <Button title={joined ? 'Rejoin class' : 'Join class'} icon="videocam" variant={status === 'live' ? 'danger' : 'primary'} disabled={!canJoin} onPress={join} />
+          <Button title={joined ? 'Rejoin class' : 'Join class'} icon="videocam" variant="success" disabled={!canJoin} onPress={join} />
           {!canJoin && <Text style={[styles.subtitle, { textAlign: 'center', marginTop: 8 }]}>The join button unlocks {JOIN_WINDOW_MIN} minutes before class.</Text>}
           {status === 'upcoming' && (
             <Button

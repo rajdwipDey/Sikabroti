@@ -61,7 +61,7 @@ export default function HomeScreen() {
               <Meta icon="time-outline" text={new Date(c.start).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })} />
               <Meta icon="person-outline" text={c.instructor} />
             </View>
-            {live && <Button title="Join now" icon="videocam" variant="danger" style={{ marginTop: 12 }} onPress={() => nav.navigate('LiveRoom', { classId: c.id })} />}
+            {live && <Button title="Join now" icon="videocam" variant="success" style={{ marginTop: 12 }} onPress={() => nav.navigate('LiveRoom', { classId: c.id })} />}
           </Card>
         );
       })}

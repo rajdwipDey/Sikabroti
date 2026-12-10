@@ -80,7 +80,7 @@ function LiveClassCard({ item, status, now }: { item: LiveClass; status: ClassSt
         <Meta icon="videocam-outline" text={item.platform} />
       </View>
       {status === 'live' && enrolled && (
-        <Button title="Join class" icon="videocam" variant="danger" style={{ marginTop: 12 }} onPress={() => nav.navigate('LiveRoom', { classId: item.id })} />
+        <Button title="Join class" icon="videocam" variant="success" style={{ marginTop: 12 }} onPress={() => nav.navigate('LiveRoom', { classId: item.id })} />
       )}
       {status === 'completed' && item.recordingId && (
         <Button title="Watch recording" icon="play" variant="outline" style={{ marginTop: 12 }} onPress={() => nav.navigate('Player', { recordingId: item.recordingId! })} />
