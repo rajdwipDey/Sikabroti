@@ -10,6 +10,8 @@ export type Course = {
   rating: number;
   price: number;
   color: string;
+  /** Cover photo (dummy image for the demo). */
+  image: string;
   syllabus: string[];
 };
 
@@ -25,6 +27,7 @@ export type Batch = {
   enrolled: number;
   mode: 'Online' | 'Offline' | 'Hybrid';
   fee: number;
+  image: string;
 };
 
 export type DocumentItem = {
@@ -38,6 +41,7 @@ export type DocumentItem = {
   author: string;
   description: string;
   url: string;
+  image: string;
 };
 
 export type LiveClass = {

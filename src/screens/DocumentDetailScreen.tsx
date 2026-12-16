@@ -2,11 +2,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React from 'react';
 import { Linking, ScrollView, Text, View } from 'react-native';
-import { Badge, Button, Card, styles } from '../components/ui';
+import { Badge, Button, Card, Cover, styles } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { documents } from '../data/mockData';
 import { RootStackParamList } from '../navigation/types';
-import { colors, formatPrice, spacing } from '../theme';
+import { useI18n } from '../i18n';
+import { colors, spacing } from '../theme';
 import { docIcon } from './DocumentsScreen';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'DocumentDetail'>;
@@ -14,32 +15,38 @@ type Props = NativeStackScreenProps<RootStackParamList, 'DocumentDetail'>;
 export default function DocumentDetailScreen({ route, navigation }: Props) {
   const doc = documents.find((d) => d.id === route.params.docId);
   const app = useApp();
+  const { t, tc, num, price } = useI18n();
   if (!doc) return null;
   const owned = app.purchasedDocs.includes(doc.id);
 
   const buy = () => (doc.price === 0 ? app.purchaseDoc(doc.id) : navigation.navigate('Checkout', { kind: 'document', id: doc.id }));
 
   const facts: [string, string][] = [
-    ['Type', doc.type],
-    ['Subject', doc.subject],
-    ['Author', doc.author],
-    ['Pages', String(doc.pages)],
-    ['File size', `${doc.sizeMb} MB`],
-    ['Format', 'PDF'],
+    [t('rowType'), tc(doc.type)],
+    [t('rowSubject'), tc(doc.subject)],
+    [t('rowAuthor'), tc(doc.author)],
+    [t('rowPages'), num(doc.pages)],
+    [t('rowFileSize'), t('megabytes', { n: doc.sizeMb })],
+    [t('rowFormat'), 'PDF'],
   ];
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={{ alignItems: 'center', paddingVertical: spacing.xl }}>
-        <View style={{ width: 120, height: 150, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name={docIcon[doc.type]} size={52} color="#fff" />
+        <View style={{ width: 140 }}>
+          <Cover uri={doc.image} fallback={colors.primary} height={180} rounded shade>
+            <View />
+            <View style={{ alignSelf: 'center', backgroundColor: '#fff', borderRadius: 10, padding: 8 }}>
+              <Ionicons name={docIcon[doc.type]} size={28} color={colors.primary} />
+            </View>
+          </Cover>
         </View>
-        <Text style={[styles.title, { fontSize: 20, textAlign: 'center', marginTop: spacing.lg }]}>{doc.title}</Text>
-        <View style={{ marginTop: 8 }}>{owned ? <Badge label="IN YOUR LIBRARY" color={colors.success} filled /> : <Badge label={formatPrice(doc.price)} />}</View>
+        <Text style={[styles.title, { fontSize: 20, textAlign: 'center', marginTop: spacing.lg }]}>{tc(doc.title)}</Text>
+        <View style={{ marginTop: 8 }}>{owned ? <Badge label={t('inLibrary')} color={colors.success} filled /> : <Badge label={price(doc.price)} />}</View>
       </View>
 
       <Card>
-        <Text style={styles.body}>{doc.description}</Text>
+        <Text style={styles.body}>{tc(doc.description)}</Text>
       </Card>
       <Card>
         {facts.map(([k, v]) => (
@@ -51,9 +58,9 @@ export default function DocumentDetailScreen({ route, navigation }: Props) {
       </Card>
 
       {owned ? (
-        <Button title="Open / Download PDF" icon="download-outline" variant="success" onPress={() => Linking.openURL(doc.url)} />
+        <Button title={t('openPdf')} icon="download-outline" variant="success" onPress={() => Linking.openURL(doc.url)} />
       ) : (
-        <Button title={doc.price ? `Buy for ${formatPrice(doc.price)}` : 'Get for free'} icon="cart" onPress={buy} />
+        <Button title={doc.price ? t('buyFor', { price: price(doc.price) }) : t('getFree')} icon="cart" onPress={buy} />
       )}
     </ScrollView>
   );

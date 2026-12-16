@@ -8,7 +8,8 @@ import { Button, Card, Meta, SectionHeader, styles } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { getCourse, getRecording, recordings } from '../data/mockData';
 import { RootStackParamList } from '../navigation/types';
-import { colors, formatDuration, radius, spacing } from '../theme';
+import { useI18n } from '../i18n';
+import { colors, radius, sectionColors, spacing } from '../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Player'>;
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
@@ -21,6 +22,7 @@ const fmt = (s: number) => {
 export default function PlayerScreen({ route, navigation }: Props) {
   const rec = getRecording(route.params.recordingId)!;
   const app = useApp();
+  const { t, tc, num, duration, date } = useI18n();
   const course = getCourse(rec.courseId);
   const saved = app.watchProgress[rec.id];
   const [speed, setSpeed] = useState(1);
@@ -57,15 +59,15 @@ export default function PlayerScreen({ route, navigation }: Props) {
     player.playbackRate = speed;
   }, [speed, player]);
 
-  useEffect(() => navigation.setOptions({ title: course?.subject ?? 'Recording' }), [navigation, course]);
+  useEffect(() => navigation.setOptions({ title: course ? tc(course.subject) : t('titleRecording') }), [navigation, course, t, tc]);
 
   if (!accessible) {
     return (
       <View style={[styles.screen, { alignItems: 'center', justifyContent: 'center', padding: spacing.xl }]}>
         <Ionicons name="lock-closed" size={56} color={colors.muted} />
-        <Text style={[styles.title, { marginTop: 12 }]}>This recording is locked</Text>
-        <Text style={[styles.subtitle, { textAlign: 'center', marginTop: 6 }]}>Enroll in the course or batch to watch it.</Text>
-        <Button title="View course" style={{ marginTop: spacing.lg }} onPress={() => navigation.replace('CourseDetail', { courseId: rec.courseId })} />
+        <Text style={[styles.title, { marginTop: 12 }]}>{t('recordingLocked')}</Text>
+        <Text style={[styles.subtitle, { textAlign: 'center', marginTop: 6 }]}>{t('enrollToWatch')}</Text>
+        <Button title={t('viewCourse')} style={{ marginTop: spacing.lg }} onPress={() => navigation.replace('CourseDetail', { courseId: rec.courseId })} />
       </View>
     );
   }
@@ -79,13 +81,13 @@ export default function PlayerScreen({ route, navigation }: Props) {
 
       <View style={styles.content}>
         <View style={[styles.row, { justifyContent: 'center', gap: spacing.xl, marginBottom: spacing.md }]}>
-          <Pressable onPress={() => player.seekBy(-10)} accessibilityLabel="Back 10 seconds">
+          <Pressable onPress={() => player.seekBy(-10)} accessibilityLabel={t('back10')}>
             <Ionicons name="play-back" size={28} color={colors.text} />
           </Pressable>
-          <Pressable onPress={() => (isPlaying ? player.pause() : player.play())} accessibilityLabel={isPlaying ? 'Pause' : 'Play'}>
+          <Pressable onPress={() => (isPlaying ? player.pause() : player.play())} accessibilityLabel={isPlaying ? t('pause') : t('play')}>
             <Ionicons name={isPlaying ? 'pause-circle' : 'play-circle'} size={52} color={colors.primary} />
           </Pressable>
-          <Pressable onPress={() => player.seekBy(10)} accessibilityLabel="Forward 10 seconds">
+          <Pressable onPress={() => player.seekBy(10)} accessibilityLabel={t('forward10')}>
             <Ionicons name="play-forward" size={28} color={colors.text} />
           </Pressable>
         </View>
@@ -93,35 +95,35 @@ export default function PlayerScreen({ route, navigation }: Props) {
         <View style={[styles.row, { justifyContent: 'center', gap: 6 }]}>
           {SPEEDS.map((s) => (
             <Pressable key={s} onPress={() => setSpeed(s)} style={[styles.chip, speed === s && styles.chipActive]}>
-              <Text style={[styles.chipText, speed === s && { color: '#fff' }]}>{s}x</Text>
+              <Text style={[styles.chipText, speed === s && { color: '#fff' }]}>{num(s)}x</Text>
             </Pressable>
           ))}
         </View>
 
         <View style={[styles.between, { marginTop: spacing.lg }]}>
-          <Text style={[styles.title, { fontSize: 18, flex: 1 }]}>{rec.title}</Text>
-          <Pressable onPress={() => app.toggleBookmark(rec.id)} hitSlop={10}>
+          <Text style={[styles.title, { fontSize: 18, flex: 1 }]}>{tc(rec.title)}</Text>
+          <Pressable onPress={() => app.toggleBookmark(rec.id)} hitSlop={10} accessibilityLabel={t('toggleBookmark')}>
             <Ionicons name={bookmarked ? 'bookmark' : 'bookmark-outline'} size={24} color={colors.primary} />
           </Pressable>
         </View>
-        <Text style={styles.subtitle}>{course?.title}</Text>
+        <Text style={styles.subtitle}>{tc(course?.title)}</Text>
         <View style={[styles.row, { flexWrap: 'wrap' }]}>
-          <Meta icon="person-outline" text={rec.instructor} />
-          <Meta icon="bookmark-outline" text={rec.chapter} />
-          <Meta icon="calendar-outline" text={new Date(rec.recordedOn).toLocaleDateString()} />
+          <Meta icon="person-outline" text={tc(rec.instructor)} />
+          <Meta icon="bookmark-outline" text={tc(rec.chapter)} />
+          <Meta icon="calendar-outline" text={date(rec.recordedOn, 'dayMonthYear')} />
         </View>
 
-        <SectionHeader title="My notes" />
+        <SectionHeader title={t('myNotes')} accent={sectionColors.learning} />
         <View style={[styles.row, { gap: spacing.sm }]}>
           <TextInput
             value={draft}
             onChangeText={setDraft}
-            placeholder="Add a note at current time"
+            placeholder={t('notePlaceholder')}
             placeholderTextColor={colors.muted}
             style={[styles.search, { flex: 1, marginBottom: 0, paddingVertical: 10, color: colors.text }]}
           />
           <Button
-            title="Add"
+            title={t('add')}
             onPress={() => {
               if (!draft.trim()) return;
               setNotes((n) => [...n, { t: player.currentTime, text: draft.trim() }].sort((a, b) => a.t - b.t));
@@ -132,20 +134,20 @@ export default function PlayerScreen({ route, navigation }: Props) {
         {notes.map((n, i) => (
           <Pressable key={i} onPress={() => (player.currentTime = n.t)} style={[styles.row, { paddingVertical: 8 }]}>
             <View style={{ backgroundColor: colors.primaryLight, borderRadius: radius.sm, paddingHorizontal: 6, paddingVertical: 2 }}>
-              <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 12 }}>{fmt(n.t)}</Text>
+              <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 12 }}>{num(fmt(n.t))}</Text>
             </View>
             <Text style={[styles.body, { marginLeft: 8, flex: 1 }]}>{n.text}</Text>
           </Pressable>
         ))}
 
-        {upNext.length > 0 && <SectionHeader title="Up next" />}
+        {upNext.length > 0 && <SectionHeader title={t('upNext')} accent={sectionColors.recordings} />}
         {upNext.map((r) => (
           <Card key={r.id} onPress={() => navigation.replace('Player', { recordingId: r.id })}>
             <View style={styles.row}>
               <Ionicons name="play-circle" size={30} color={course?.color} />
               <View style={{ flex: 1, marginLeft: spacing.md }}>
-                <Text style={styles.title} numberOfLines={1}>{r.title}</Text>
-                <Text style={styles.subtitle}>{r.chapter} · {formatDuration(r.durationMin)}</Text>
+                <Text style={styles.title} numberOfLines={1}>{tc(r.title)}</Text>
+                <Text style={styles.subtitle}>{tc(r.chapter)} · {duration(r.durationMin)}</Text>
               </View>
             </View>
           </Card>

@@ -10,13 +10,3 @@ export function useNow(intervalMs = 30_000) {
   return now;
 }
 
-export function countdown(targetIso: string, now: number) {
-  const diff = new Date(targetIso).getTime() - now;
-  if (diff <= 0) return 'now';
-  const m = Math.floor(diff / 60_000);
-  const d = Math.floor(m / 1440);
-  const h = Math.floor((m % 1440) / 60);
-  if (d > 0) return `in ${d}d ${h}h`;
-  if (h > 0) return `in ${h}h ${m % 60}m`;
-  return `in ${m}m`;
-}

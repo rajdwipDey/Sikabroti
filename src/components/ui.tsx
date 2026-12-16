@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, ViewStyle } from 'react-native';
+import { ImageBackground, Pressable, StyleSheet, Text, TextInput, View, ViewStyle } from 'react-native';
+import { useI18n } from '../i18n';
 import { colors, radius, spacing } from '../theme';
 
 export function Card({ children, style, onPress }: { children: React.ReactNode; style?: ViewStyle; onPress?: () => void }) {
@@ -55,37 +56,64 @@ export function Button({
   );
 }
 
-export function SectionHeader({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
+export function SectionHeader({
+  title,
+  action,
+  onAction,
+  accent,
+}: {
+  title: string;
+  action?: string;
+  onAction?: () => void;
+  /** Optional section color: shows a small colored bar and tints the action link. */
+  accent?: string;
+}) {
   return (
     <View style={styles.sectionHeader}>
-      <Text style={styles.sectionTitle}>{title}</Text>
+      <View style={styles.row}>
+        {accent && <View style={[styles.sectionAccent, { backgroundColor: accent }]} />}
+        <Text style={styles.sectionTitle}>{title}</Text>
+      </View>
       {action && (
-        <Pressable onPress={onAction} hitSlop={8}>
-          <Text style={styles.sectionAction}>{action}</Text>
+        <Pressable onPress={onAction} hitSlop={8} style={accent ? [styles.sectionActionPill, { backgroundColor: `${accent}14` }] : undefined}>
+          <Text style={[styles.sectionAction, accent ? { color: accent } : undefined]}>{action} ›</Text>
         </Pressable>
       )}
     </View>
   );
 }
 
-export function Segmented<T extends string>({ options, value, onChange }: { options: T[]; value: T; onChange: (v: T) => void }) {
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+  labels,
+}: {
+  options: T[];
+  value: T;
+  onChange: (v: T) => void;
+  /** Display text per option (option values stay stable identifiers). */
+  labels?: Record<T, string>;
+}) {
   return (
     <View style={styles.segment}>
       {options.map((o) => (
         <Pressable key={o} onPress={() => onChange(o)} style={[styles.segmentItem, value === o && styles.segmentActive]}>
-          <Text style={[styles.segmentText, value === o && { color: colors.primary }]}>{o}</Text>
+          <Text style={[styles.segmentText, value === o && { color: colors.primary }]}>{labels?.[o] ?? o}</Text>
         </Pressable>
       ))}
     </View>
   );
 }
 
+/** Filter chips. 'All' and content names (subjects, document types) are shown in the current language. */
 export function Chips({ options, value, onChange }: { options: string[]; value: string; onChange: (v: string) => void }) {
+  const { t, tc } = useI18n();
   return (
     <View style={styles.chips}>
       {options.map((o) => (
         <Pressable key={o} onPress={() => onChange(o)} style={[styles.chip, value === o && styles.chipActive]}>
-          <Text style={[styles.chipText, value === o && { color: '#fff' }]}>{o}</Text>
+          <Text style={[styles.chipText, value === o && { color: '#fff' }]}>{o === 'All' ? t('all') : tc(o)}</Text>
         </Pressable>
       ))}
     </View>
@@ -125,6 +153,83 @@ export function ProgressBar({ value, color = colors.primary }: { value: number; 
   );
 }
 
+/**
+ * Photo header for cards. `children` are laid over the image (badges, play button);
+ * `shade` darkens it so white text and icons stay readable.
+ */
+export function Cover({
+  uri,
+  height = 140,
+  fallback = colors.primary,
+  shade,
+  rounded,
+  children,
+}: {
+  uri: string;
+  height?: number;
+  fallback?: string;
+  shade?: boolean;
+  rounded?: boolean;
+  children?: React.ReactNode;
+}) {
+  return (
+    <ImageBackground
+      source={{ uri }}
+      resizeMode="cover"
+      style={[styles.cover, { height, backgroundColor: fallback }, rounded && { borderRadius: radius.md }]}
+      imageStyle={rounded ? { borderRadius: radius.md } : undefined}
+    >
+      {shade && <View style={[StyleSheet.absoluteFill, styles.coverShade, rounded && { borderRadius: radius.md }]} />}
+      {children}
+    </ImageBackground>
+  );
+}
+
+/** Video thumbnail: photo with a play button and duration, or a lock when not unlocked. */
+export function VideoThumb({
+  uri,
+  fallback,
+  duration,
+  locked,
+  height = 190,
+  small,
+}: {
+  uri: string;
+  fallback?: string;
+  duration: string;
+  locked?: boolean;
+  height?: number;
+  /** Compact thumbnail for list rows: smaller button, rounded, no duration tag. */
+  small?: boolean;
+}) {
+  const size = small ? 30 : 52;
+  return (
+    <Cover uri={uri} fallback={fallback} height={height} shade rounded={small}>
+      <View style={[StyleSheet.absoluteFill, styles.centered]}>
+        <View style={[styles.playButton, { width: size, height: size, borderRadius: size / 2 }]}>
+          <Ionicons name={locked ? 'lock-closed' : 'play'} size={small ? 14 : 24} color={colors.primary} style={locked ? undefined : { marginLeft: small ? 2 : 3 }} />
+        </View>
+      </View>
+      <View />
+      {!small && (
+        <View style={{ alignSelf: 'flex-end' }}>
+          <PhotoTag label={duration} icon="time-outline" />
+        </View>
+      )}
+    </Cover>
+  );
+}
+
+/** Small white pill for text on top of a photo (e.g. a duration). */
+export function PhotoTag({ label, icon }: { label: string; icon?: keyof typeof Ionicons.glyphMap }) {
+  return (
+    <View style={styles.photoTag}>
+      {icon && <Ionicons name={icon} size={12} color={colors.text} style={{ marginRight: 4 }} />}
+      <Text style={styles.photoTagText}>{label}</Text>
+    </View>
+  );
+}
+
 export function Empty({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: string }) {
   return (
     <View style={styles.empty}>
@@ -144,7 +249,7 @@ export const styles = StyleSheet.create({
     marginBottom: spacing.md,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    shadowColor: '#0F172A',
+    shadowColor: colors.text,
     shadowOpacity: 0.05,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
@@ -167,9 +272,11 @@ export const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   buttonText: { fontSize: 15, fontWeight: '700' },
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: spacing.lg, marginBottom: spacing.sm },
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: spacing.xl + spacing.sm, marginBottom: spacing.md },
   sectionTitle: { fontSize: 18, fontWeight: '800', color: colors.text },
   sectionAction: { fontSize: 14, fontWeight: '600', color: colors.primary },
+  sectionAccent: { width: 4, height: 20, borderRadius: 2, marginRight: spacing.sm },
+  sectionActionPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill },
   segment: { flexDirection: 'row', backgroundColor: colors.border, borderRadius: radius.md, padding: 3, marginBottom: spacing.md },
   segmentItem: { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: radius.sm },
   segmentActive: { backgroundColor: '#fff' },
@@ -193,6 +300,27 @@ export const styles = StyleSheet.create({
   metaText: { fontSize: 12, color: colors.muted, marginLeft: 4 },
   progressTrack: { height: 6, backgroundColor: colors.border, borderRadius: 3, overflow: 'hidden', marginTop: 8 },
   progressFill: { height: '100%', borderRadius: 3 },
+  cover: { width: '100%', overflow: 'hidden', padding: spacing.sm, justifyContent: 'space-between' },
+  coverShade: { backgroundColor: 'rgba(0, 0, 0, 0.25)' },
+  centered: { alignItems: 'center', justifyContent: 'center' },
+  playButton: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  photoTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    borderRadius: radius.pill,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  photoTagText: { fontSize: 11, fontWeight: '700', color: colors.text },
   empty: { alignItems: 'center', paddingVertical: 48 },
   emptyText: { color: colors.muted, marginTop: 8, fontSize: 14, textAlign: 'center' },
 });

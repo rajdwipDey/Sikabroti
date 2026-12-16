@@ -6,22 +6,21 @@ import { Badge, Button, Card, Empty, Meta, Segmented, styles } from '../componen
 import { useApp } from '../context/AppContext';
 import { ClassStatus, classStatus, getBatch, liveClasses } from '../data/mockData';
 import { LiveClass } from '../data/types';
-import { colors, spacing } from '../theme';
-import { countdown, useNow } from '../utils/useNow';
+import { useI18n } from '../i18n';
+import { colors, sectionColors, spacing } from '../theme';
+import { useNow } from '../utils/useNow';
 
-const dayLabel = (iso: string) => {
+/** Days between today and the given date (0 = today, 1 = tomorrow, -1 = yesterday). */
+const dayOffset = (iso: string) => {
   const d = new Date(iso);
   const today = new Date();
-  const diff = Math.round((new Date(d.toDateString()).getTime() - new Date(today.toDateString()).getTime()) / 86_400_000);
-  if (diff === 0) return 'Today';
-  if (diff === 1) return 'Tomorrow';
-  if (diff === -1) return 'Yesterday';
-  return d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'short' });
+  return Math.round((new Date(d.toDateString()).getTime() - new Date(today.toDateString()).getTime()) / 86_400_000);
 };
 
 export default function LiveClassesScreen() {
   const app = useApp();
   const now = useNow();
+  const { t, date } = useI18n();
   const [tab, setTab] = useState<'Upcoming' | 'Completed'>('Upcoming');
   const [scope, setScope] = useState<'My batches' | 'All'>('My batches');
 
@@ -30,10 +29,17 @@ export default function LiveClassesScreen() {
       .filter((c) => scope === 'All' || app.enrolledBatches.includes(c.batchId))
       .filter((c) => (tab === 'Completed' ? classStatus(c, now) === 'completed' : classStatus(c, now) !== 'completed'))
       .sort((a, b) => (tab === 'Completed' ? -1 : 1) * (+new Date(a.start) - +new Date(b.start)));
+    const dayLabel = (iso: string) => {
+      const diff = dayOffset(iso);
+      if (diff === 0) return t('today');
+      if (diff === 1) return t('tomorrow');
+      if (diff === -1) return t('yesterday');
+      return date(iso, 'weekdayDayMonth');
+    };
     const groups: Record<string, LiveClass[]> = {};
     list.forEach((c) => (groups[dayLabel(c.start)] ??= []).push(c));
     return Object.entries(groups).map(([title, data]) => ({ title, data }));
-  }, [tab, scope, now, app.enrolledBatches]);
+  }, [tab, scope, now, app.enrolledBatches, t, date]);
 
   return (
     <SectionList
@@ -44,12 +50,14 @@ export default function LiveClassesScreen() {
       stickySectionHeadersEnabled={false}
       ListHeaderComponent={
         <View>
-          <Segmented options={['Upcoming', 'Completed']} value={tab} onChange={setTab} />
-          <Segmented options={['My batches', 'All']} value={scope} onChange={setScope} />
+          <Segmented options={['Upcoming', 'Completed']} labels={{ Upcoming: t('segUpcoming'), Completed: t('segCompleted') }} value={tab} onChange={setTab} />
+          <Segmented options={['My batches', 'All']} labels={{ 'My batches': t('segMyBatches'), All: t('segAll') }} value={scope} onChange={setScope} />
         </View>
       }
-      renderSectionHeader={({ section }) => <Text style={[styles.sectionTitle, { fontSize: 15, marginVertical: spacing.sm }]}>{section.title}</Text>}
-      ListEmptyComponent={<Empty icon="videocam-off-outline" text={tab === 'Upcoming' ? 'No upcoming classes' : 'No completed classes yet'} />}
+      renderSectionHeader={({ section }) => (
+        <Text style={[styles.sectionTitle, { fontSize: 15, marginVertical: spacing.sm, color: sectionColors.live }]}>{section.title}</Text>
+      )}
+      ListEmptyComponent={<Empty icon="videocam-off-outline" text={tab === 'Upcoming' ? t('noUpcoming') : t('noCompleted')} />}
       renderItem={({ item }) => <LiveClassCard item={item} status={classStatus(item, now)} now={now} />}
     />
   );
@@ -58,6 +66,7 @@ export default function LiveClassesScreen() {
 function LiveClassCard({ item, status, now }: { item: LiveClass; status: ClassStatus; now: number }) {
   const nav = useNavigation();
   const app = useApp();
+  const { t, tc, time, countdown } = useI18n();
   const reminded = app.reminders.includes(item.id);
   const enrolled = app.enrolledBatches.includes(item.batchId);
   const color = status === 'live' ? colors.danger : status === 'upcoming' ? colors.primary : colors.muted;
@@ -65,27 +74,31 @@ function LiveClassCard({ item, status, now }: { item: LiveClass; status: ClassSt
   return (
     <Card onPress={() => nav.navigate('LiveRoom', { classId: item.id })}>
       <View style={styles.between}>
-        <Badge label={status === 'live' ? '● LIVE NOW' : status === 'upcoming' ? `STARTS ${countdown(item.start, now).toUpperCase()}` : 'COMPLETED'} color={color} filled={status === 'live'} />
+        <Badge
+          label={status === 'live' ? t('liveNow') : status === 'upcoming' ? t('startsIn', { when: countdown(item.start, now) }).toUpperCase() : t('statusCompleted')}
+          color={color}
+          filled={status === 'live'}
+        />
         {status === 'upcoming' && enrolled && (
-          <Pressable onPress={() => app.toggleReminder(item.id)} hitSlop={10} accessibilityLabel="Toggle reminder">
+          <Pressable onPress={() => app.toggleReminder(item.id)} hitSlop={10} accessibilityLabel={t('toggleReminder')}>
             <Ionicons name={reminded ? 'notifications' : 'notifications-outline'} size={22} color={reminded ? colors.accent : colors.muted} />
           </Pressable>
         )}
       </View>
-      <Text style={[styles.title, { marginTop: 8 }]}>{item.title}</Text>
-      <Text style={styles.subtitle}>{getBatch(item.batchId)?.name}</Text>
+      <Text style={[styles.title, { marginTop: 8 }]}>{tc(item.title)}</Text>
+      <Text style={styles.subtitle}>{tc(getBatch(item.batchId)?.name)}</Text>
       <View style={[styles.row, { flexWrap: 'wrap' }]}>
-        <Meta icon="time-outline" text={`${new Date(item.start).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · ${item.durationMin} min`} />
-        <Meta icon="person-outline" text={item.instructor} />
+        <Meta icon="time-outline" text={`${time(item.start)} · ${t('minutes', { n: item.durationMin })}`} />
+        <Meta icon="person-outline" text={tc(item.instructor)} />
         <Meta icon="videocam-outline" text={item.platform} />
       </View>
       {status === 'live' && enrolled && (
-        <Button title="Join class" icon="videocam" variant="success" style={{ marginTop: 12 }} onPress={() => nav.navigate('LiveRoom', { classId: item.id })} />
+        <Button title={t('joinClass')} icon="videocam" variant="success" style={{ marginTop: 12 }} onPress={() => nav.navigate('LiveRoom', { classId: item.id })} />
       )}
       {status === 'completed' && item.recordingId && (
-        <Button title="Watch recording" icon="play" variant="outline" style={{ marginTop: 12 }} onPress={() => nav.navigate('Player', { recordingId: item.recordingId! })} />
+        <Button title={t('watchRecording')} icon="play" variant="outline" style={{ marginTop: 12 }} onPress={() => nav.navigate('Player', { recordingId: item.recordingId! })} />
       )}
-      {!enrolled && <Text style={[styles.subtitle, { marginTop: 8, color: colors.accent }]}>Join this batch to attend</Text>}
+      {!enrolled && <Text style={[styles.subtitle, { marginTop: 8, color: colors.accent }]}>{t('joinToAttend')}</Text>}
     </Card>
   );
 }

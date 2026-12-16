@@ -6,20 +6,24 @@ import { Button, Card, SectionHeader, styles } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { documents, getBatch, getCourse } from '../data/mockData';
 import { RootStackParamList } from '../navigation/types';
-import { colors, formatPrice, radius, spacing } from '../theme';
+import { useI18n } from '../i18n';
+import { StringKey } from '../i18n/strings';
+import { colors, radius, spacing } from '../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Checkout'>;
 
-const METHODS = [
-  { id: 'upi', label: 'UPI', icon: 'phone-portrait-outline' as const },
-  { id: 'card', label: 'Credit / Debit card', icon: 'card-outline' as const },
-  { id: 'netbanking', label: 'Net banking', icon: 'business-outline' as const },
+const METHODS: { id: string; label: StringKey; icon: 'phone-portrait-outline' | 'card-outline' | 'business-outline' }[] = [
+  { id: 'upi', label: 'methodUpi', icon: 'phone-portrait-outline' },
+  { id: 'card', label: 'methodCard', icon: 'card-outline' },
+  { id: 'netbanking', label: 'methodNetbanking', icon: 'business-outline' },
 ];
 const COUPONS: Record<string, number> = { LEARN10: 0.1, STUDENT20: 0.2 };
 
 export default function CheckoutScreen({ route, navigation }: Props) {
   const { kind, id } = route.params;
   const app = useApp();
+  const { t, tc, price } = useI18n();
+  const formatPrice = price;
   const [method, setMethod] = useState('upi');
   const [coupon, setCoupon] = useState('');
   const [discount, setDiscount] = useState(0);
@@ -28,10 +32,10 @@ export default function CheckoutScreen({ route, navigation }: Props) {
 
   const item =
     kind === 'document'
-      ? (() => { const d = documents.find((x) => x.id === id)!; return { title: d.title, sub: `${d.type} · ${d.pages} pages`, price: d.price }; })()
+      ? (() => { const d = documents.find((x) => x.id === id)!; return { title: tc(d.title), sub: t('subDocument', { type: tc(d.type), n: d.pages }), price: d.price }; })()
       : kind === 'course'
-        ? (() => { const c = getCourse(id)!; return { title: c.title, sub: `Course · ${c.instructor}`, price: c.price }; })()
-        : (() => { const b = getBatch(id)!; return { title: b.name, sub: `Batch · ${b.schedule}`, price: b.fee }; })();
+        ? (() => { const c = getCourse(id)!; return { title: tc(c.title), sub: t('subCourse', { name: tc(c.instructor) }), price: c.price }; })()
+        : (() => { const b = getBatch(id)!; return { title: tc(b.name), sub: t('subBatch', { schedule: tc(b.schedule) }), price: b.fee }; })();
 
   const off = Math.round(item.price * discount);
   const tax = Math.round((item.price - off) * 0.18);
@@ -40,7 +44,7 @@ export default function CheckoutScreen({ route, navigation }: Props) {
   const applyCoupon = () => {
     const pct = COUPONS[coupon.trim().toUpperCase()];
     setDiscount(pct ?? 0);
-    setCouponMsg(pct ? `Coupon applied: ${pct * 100}% off` : 'Invalid coupon code');
+    setCouponMsg(pct ? t('couponApplied', { n: pct * 100 }) : t('invalidCoupon'));
   };
 
   const pay = () => {
@@ -58,11 +62,11 @@ export default function CheckoutScreen({ route, navigation }: Props) {
     return (
       <View style={[styles.screen, { alignItems: 'center', justifyContent: 'center', padding: spacing.xl }]}>
         <Ionicons name="checkmark-circle" size={88} color={colors.success} />
-        <Text style={[styles.title, { fontSize: 22, marginTop: spacing.md }]}>Payment successful</Text>
+        <Text style={[styles.title, { fontSize: 22, marginTop: spacing.md }]}>{t('paymentSuccess')}</Text>
         <Text style={[styles.subtitle, { textAlign: 'center', marginTop: 6 }]}>
-          {kind === 'document' ? 'The document is now in My Library.' : 'You are enrolled. Your classes and recordings are unlocked.'}
+          {kind === 'document' ? t('docNowInLibrary') : t('enrolledUnlocked')}
         </Text>
-        <Button title="Done" style={{ marginTop: spacing.xl, alignSelf: 'stretch' }} onPress={() => navigation.goBack()} />
+        <Button title={t('done')} style={{ marginTop: spacing.xl, alignSelf: 'stretch' }} onPress={() => navigation.goBack()} />
       </View>
     );
   }
@@ -74,21 +78,21 @@ export default function CheckoutScreen({ route, navigation }: Props) {
         <Text style={styles.subtitle}>{item.sub}</Text>
       </Card>
 
-      <SectionHeader title="Coupon" />
+      <SectionHeader title={t('coupon')} />
       <View style={[styles.row, { gap: spacing.sm }]}>
         <TextInput
           value={coupon}
           onChangeText={setCoupon}
-          placeholder="Try LEARN10"
+          placeholder={t('tryCoupon')}
           autoCapitalize="characters"
           placeholderTextColor={colors.muted}
           style={[styles.search, { flex: 1, marginBottom: 0, paddingVertical: 10, color: colors.text }]}
         />
-        <Button title="Apply" variant="outline" onPress={applyCoupon} />
+        <Button title={t('apply')} variant="outline" onPress={applyCoupon} />
       </View>
       {!!couponMsg && <Text style={{ marginTop: 6, color: discount ? colors.success : colors.danger }}>{couponMsg}</Text>}
 
-      <SectionHeader title="Payment method" />
+      <SectionHeader title={t('paymentMethod')} />
       {METHODS.map((m) => (
         <Pressable
           key={m.id}
@@ -96,17 +100,17 @@ export default function CheckoutScreen({ route, navigation }: Props) {
           style={[styles.card, styles.row, { padding: spacing.md, borderWidth: 1.5, borderColor: method === m.id ? colors.primary : colors.border, borderRadius: radius.md }]}
         >
           <Ionicons name={m.icon} size={22} color={colors.primary} />
-          <Text style={[styles.body, { flex: 1, marginLeft: 10, fontWeight: '600' }]}>{m.label}</Text>
+          <Text style={[styles.body, { flex: 1, marginLeft: 10, fontWeight: '600' }]}>{t(m.label)}</Text>
           <Ionicons name={method === m.id ? 'radio-button-on' : 'radio-button-off'} size={20} color={colors.primary} />
         </Pressable>
       ))}
 
-      <SectionHeader title="Summary" />
+      <SectionHeader title={t('summary')} />
       <Card>
         {[
-          ['Price', formatPrice(item.price)],
-          ['Discount', off ? `– ${formatPrice(off)}` : '—'],
-          ['GST (18%)', formatPrice(tax)],
+          [t('price'), formatPrice(item.price)],
+          [t('discount'), off ? `– ${formatPrice(off)}` : '—'],
+          [t('gst'), formatPrice(tax)],
         ].map(([k, v]) => (
           <View key={k} style={[styles.between, { paddingVertical: 4 }]}>
             <Text style={styles.subtitle}>{k}</Text>
@@ -114,7 +118,7 @@ export default function CheckoutScreen({ route, navigation }: Props) {
           </View>
         ))}
         <View style={[styles.between, { borderTopWidth: 1, borderColor: colors.border, marginTop: 8, paddingTop: 10 }]}>
-          <Text style={styles.title}>Total</Text>
+          <Text style={styles.title}>{t('total')}</Text>
           <Text style={[styles.title, { fontSize: 20 }]}>{formatPrice(total)}</Text>
         </View>
       </Card>
@@ -122,9 +126,9 @@ export default function CheckoutScreen({ route, navigation }: Props) {
       {status === 'paying' ? (
         <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: spacing.lg }} />
       ) : (
-        <Button title={`Pay ${formatPrice(total)}`} icon="lock-closed" onPress={pay} />
+        <Button title={t('pay', { amount: formatPrice(total) })} icon="lock-closed" onPress={pay} />
       )}
-      <Text style={[styles.subtitle, { textAlign: 'center', marginTop: spacing.md }]}>Demo checkout – no real payment is taken.</Text>
+      <Text style={[styles.subtitle, { textAlign: 'center', marginTop: spacing.md }]}>{t('demoCheckout')}</Text>
     </ScrollView>
   );
 }

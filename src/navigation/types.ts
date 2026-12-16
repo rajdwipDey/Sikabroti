@@ -1,8 +1,11 @@
 import { NavigatorScreenParams } from '@react-navigation/native';
 
+export type CoursesSegment = 'Courses' | 'Batches' | 'My Learning';
+
 export type TabParamList = {
   Home: undefined;
-  Courses: undefined;
+  /** `segment` opens the Courses screen on that segment (e.g. from Home's "See all"). */
+  Courses: { segment?: CoursesSegment } | undefined;
   Live: undefined;
   Recordings: undefined;
   Documents: undefined;

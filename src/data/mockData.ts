@@ -9,13 +9,17 @@ const at = (dayOffset: number, hour: number, minute = 0) => {
 };
 const minutesFromNow = (m: number) => new Date(Date.now() + m * 60_000).toISOString();
 
+// Short public sample clips that play on iOS, Android and web (dummy lecture videos).
 const SAMPLE_VIDEOS = [
-  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
-  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
-  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
-  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4',
-  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4',
+  'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4',
+  'https://test-videos.co.uk/vids/jellyfish/mp4/h264/720/Jellyfish_720_10s_1MB.mp4',
+  'https://test-videos.co.uk/vids/sintel/mp4/h264/720/Sintel_720_10s_1MB.mp4',
+  'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
+  'https://filesamples.com/samples/video/mp4/sample_640x360.mp4',
 ];
+
+// Dummy cover photos (Unsplash).
+const photo = (id: string) => `https://images.unsplash.com/photo-${id}?w=800&q=70&fm=jpg&fit=crop`;
 const SAMPLE_PDF = 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf';
 
 export const courses: Course[] = [
@@ -31,7 +35,8 @@ export const courses: Course[] = [
     durationHours: 80,
     rating: 4.8,
     price: 4999,
-    color: '#4F46E5',
+    color: '#063c72',
+    image: photo('1635070041078-e363dbe005cb'),
     syllabus: ['Relations & Functions', 'Matrices & Determinants', 'Continuity & Differentiability', 'Integrals', 'Vectors & 3D Geometry', 'Probability'],
   },
   {
@@ -45,7 +50,8 @@ export const courses: Course[] = [
     durationHours: 96,
     rating: 4.7,
     price: 5999,
-    color: '#0EA5E9',
+    color: '#004540',
+    image: photo('1636466497217-26a8cbeaf0aa'),
     syllabus: ['Kinematics', 'Laws of Motion', 'Work, Energy & Power', 'Electrostatics', 'Optics', 'Modern Physics'],
   },
   {
@@ -59,7 +65,8 @@ export const courses: Course[] = [
     durationHours: 45,
     rating: 4.6,
     price: 2999,
-    color: '#10B981',
+    color: '#58668d',
+    image: photo('1532094349884-543bc11b234d'),
     syllabus: ['IUPAC Nomenclature', 'GOC', 'Hydrocarbons', 'Alcohols & Phenols', 'Aldehydes & Ketones', 'Amines'],
   },
   {
@@ -73,26 +80,27 @@ export const courses: Course[] = [
     durationHours: 25,
     rating: 4.9,
     price: 0,
-    color: '#F59E0B',
+    color: '#8c3c45',
+    image: photo('1546410531-bb4caa6b424d'),
     syllabus: ['Grammar Essentials', 'Pronunciation', 'Vocabulary Building', 'Public Speaking', 'Interview Skills'],
   },
 ];
 
 export const batches: Batch[] = [
-  { id: 'b1', courseId: 'c1', name: 'Maths Morning Batch – A1', startDate: at(-20, 0), endDate: at(120, 0), schedule: 'Mon, Wed, Fri', timing: '7:00 AM – 8:30 AM', seats: 60, enrolled: 52, mode: 'Online', fee: 4999 },
-  { id: 'b2', courseId: 'c1', name: 'Maths Weekend Batch – W1', startDate: at(10, 0), endDate: at(150, 0), schedule: 'Sat, Sun', timing: '10:00 AM – 1:00 PM', seats: 40, enrolled: 18, mode: 'Hybrid', fee: 5499 },
-  { id: 'b3', courseId: 'c2', name: 'Physics JEE Crash – P1', startDate: at(-5, 0), endDate: at(60, 0), schedule: 'Daily', timing: '6:00 PM – 7:30 PM', seats: 80, enrolled: 80, mode: 'Online', fee: 5999 },
-  { id: 'b4', courseId: 'c3', name: 'Chemistry Evening – C1', startDate: at(3, 0), endDate: at(90, 0), schedule: 'Tue, Thu', timing: '5:00 PM – 6:30 PM', seats: 50, enrolled: 21, mode: 'Online', fee: 2999 },
-  { id: 'b5', courseId: 'c4', name: 'English Speaking Club – E1', startDate: at(-30, 0), endDate: at(30, 0), schedule: 'Mon – Fri', timing: '8:00 PM – 9:00 PM', seats: 100, enrolled: 67, mode: 'Online', fee: 0 },
+  { id: 'b1', courseId: 'c1', name: 'Maths Morning Batch – A1', startDate: at(-20, 0), endDate: at(120, 0), schedule: 'Mon, Wed, Fri', timing: '7:00 AM – 8:30 AM', seats: 60, enrolled: 52, mode: 'Online', fee: 4999, image: photo('1509062522246-3755977927d7') },
+  { id: 'b2', courseId: 'c1', name: 'Maths Weekend Batch – W1', startDate: at(10, 0), endDate: at(150, 0), schedule: 'Sat, Sun', timing: '10:00 AM – 1:00 PM', seats: 40, enrolled: 18, mode: 'Hybrid', fee: 5499, image: photo('1434030216411-0b793f4b4173') },
+  { id: 'b3', courseId: 'c2', name: 'Physics JEE Crash – P1', startDate: at(-5, 0), endDate: at(60, 0), schedule: 'Daily', timing: '6:00 PM – 7:30 PM', seats: 80, enrolled: 80, mode: 'Online', fee: 5999, image: photo('1513258496099-48168024aec0') },
+  { id: 'b4', courseId: 'c3', name: 'Chemistry Evening – C1', startDate: at(3, 0), endDate: at(90, 0), schedule: 'Tue, Thu', timing: '5:00 PM – 6:30 PM', seats: 50, enrolled: 21, mode: 'Online', fee: 2999, image: photo('1554475901-4538ddfbccc2') },
+  { id: 'b5', courseId: 'c4', name: 'English Speaking Club – E1', startDate: at(-30, 0), endDate: at(30, 0), schedule: 'Mon – Fri', timing: '8:00 PM – 9:00 PM', seats: 100, enrolled: 67, mode: 'Online', fee: 0, image: photo('1596495578065-6e0763fa1178') },
 ];
 
 export const documents: DocumentItem[] = [
-  { id: 'd1', title: 'Calculus Formula Handbook', type: 'Notes', subject: 'Mathematics', pages: 48, price: 199, sizeMb: 3.2, author: 'Dr. Ananya Sharma', description: 'Every formula, identity and shortcut for differentiation and integration on one page per topic.', url: SAMPLE_PDF },
-  { id: 'd2', title: 'Physics Previous Year Questions (10 yrs)', type: 'Question Bank', subject: 'Physics', pages: 320, price: 499, sizeMb: 12.5, author: 'Prof. Rohan Mehta', description: 'Chapter-wise PYQs with detailed step-by-step solutions.', url: SAMPLE_PDF },
-  { id: 'd3', title: 'Organic Reactions Chart', type: 'Notes', subject: 'Chemistry', pages: 12, price: 0, sizeMb: 1.1, author: 'Ms. Priya Nair', description: 'A free colour-coded chart of all named reactions in the syllabus.', url: SAMPLE_PDF },
-  { id: 'd4', title: 'Full Mock Test Series (15 Tests)', type: 'Test Series', subject: 'Mathematics', pages: 210, price: 799, sizeMb: 8.4, author: 'Teaching Portal Team', description: '15 full-length mock tests with OMR sheets and answer keys.', url: SAMPLE_PDF },
-  { id: 'd5', title: 'English Grammar E-Book', type: 'E-Book', subject: 'English', pages: 180, price: 299, sizeMb: 5.6, author: 'Mr. David Fernandes', description: 'Grammar rules with 1000+ practice exercises.', url: SAMPLE_PDF },
-  { id: 'd6', title: 'NCERT Exemplar Solutions – Physics', type: 'Solutions', subject: 'Physics', pages: 260, price: 349, sizeMb: 9.8, author: 'Prof. Rohan Mehta', description: 'Fully worked solutions for every exemplar problem.', url: SAMPLE_PDF },
+  { id: 'd1', title: 'Calculus Formula Handbook', type: 'Notes', subject: 'Mathematics', pages: 48, price: 199, sizeMb: 3.2, author: 'Dr. Ananya Sharma', description: 'Every formula, identity and shortcut for differentiation and integration on one page per topic.', url: SAMPLE_PDF, image: photo('1456513080510-7bf3a84b82f8') },
+  { id: 'd2', title: 'Physics Previous Year Questions (10 yrs)', type: 'Question Bank', subject: 'Physics', pages: 320, price: 499, sizeMb: 12.5, author: 'Prof. Rohan Mehta', description: 'Chapter-wise PYQs with detailed step-by-step solutions.', url: SAMPLE_PDF, image: photo('1497633762265-9d179a990aa6') },
+  { id: 'd3', title: 'Organic Reactions Chart', type: 'Notes', subject: 'Chemistry', pages: 12, price: 0, sizeMb: 1.1, author: 'Ms. Priya Nair', description: 'A free colour-coded chart of all named reactions in the syllabus.', url: SAMPLE_PDF, image: photo('1603126857599-f6e157fa2fe6') },
+  { id: 'd4', title: 'Full Mock Test Series (15 Tests)', type: 'Test Series', subject: 'Mathematics', pages: 210, price: 799, sizeMb: 8.4, author: 'Shikshabrat Team', description: '15 full-length mock tests with OMR sheets and answer keys.', url: SAMPLE_PDF, image: photo('1588072432836-e10032774350') },
+  { id: 'd5', title: 'English Grammar E-Book', type: 'E-Book', subject: 'English', pages: 180, price: 299, sizeMb: 5.6, author: 'Mr. David Fernandes', description: 'Grammar rules with 1000+ practice exercises.', url: SAMPLE_PDF, image: photo('1503676260728-1c00da094a0b') },
+  { id: 'd6', title: 'NCERT Exemplar Solutions – Physics', type: 'Solutions', subject: 'Physics', pages: 260, price: 349, sizeMb: 9.8, author: 'Prof. Rohan Mehta', description: 'Fully worked solutions for every exemplar problem.', url: SAMPLE_PDF, image: photo('1501504905252-473c47e087f8') },
 ];
 
 export const liveClasses: LiveClass[] = [

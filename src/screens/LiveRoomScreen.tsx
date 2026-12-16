@@ -6,8 +6,9 @@ import { Badge, Button, Card, SectionHeader, styles } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { classStatus, getBatch, liveClasses } from '../data/mockData';
 import { RootStackParamList } from '../navigation/types';
-import { colors, spacing } from '../theme';
-import { countdown, useNow } from '../utils/useNow';
+import { useI18n } from '../i18n';
+import { colors, palette, sectionColors, spacing } from '../theme';
+import { useNow } from '../utils/useNow';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'LiveRoom'>;
 const JOIN_WINDOW_MIN = 10; // students can join 10 minutes before start
@@ -17,6 +18,7 @@ export default function LiveRoomScreen({ route, navigation }: Props) {
   const app = useApp();
   const now = useNow(1000);
   const [joined, setJoined] = useState(false);
+  const { t, tc, time, date, countdown } = useI18n();
   if (!cls) return null;
 
   const batch = getBatch(cls.batchId);
@@ -30,31 +32,33 @@ export default function LiveRoomScreen({ route, navigation }: Props) {
       await Linking.openURL(cls.meetingUrl);
       setJoined(true);
     } catch {
-      Alert.alert('Unable to open', `Please install ${cls.platform} to join this class.`);
+      Alert.alert(t('unableToOpen'), t('installPlatform', { platform: cls.platform }));
     }
   };
 
-  const tips = ['Use headphones for better audio', 'Keep your mic muted unless asked', 'Keep a notebook ready', 'The class will be recorded and available in Recordings'];
+  const tips = [t('tipHeadphones'), t('tipMute'), t('tipNotebook'), t('tipRecorded')];
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <View style={{ backgroundColor: '#0F172A', borderRadius: 20, padding: spacing.xl, alignItems: 'center' }}>
-        <Ionicons name={status === 'live' ? 'radio' : status === 'upcoming' ? 'time' : 'checkmark-done'} size={48} color={status === 'live' ? colors.danger : '#fff'} />
-        <Text style={{ color: '#fff', fontSize: 20, fontWeight: '800', marginTop: 10, textAlign: 'center' }}>{cls.title}</Text>
-        <Text style={{ color: '#94A3B8', marginTop: 4 }}>{cls.instructor}</Text>
+      <View style={{ backgroundColor: palette.navy, borderRadius: 20, padding: spacing.xl, alignItems: 'center' }}>
+        <Ionicons name={status === 'live' ? 'radio' : status === 'upcoming' ? 'time' : 'checkmark-done'} size={48} color="#fff" />
+        <Text style={{ color: '#fff', fontSize: 20, fontWeight: '800', marginTop: 10, textAlign: 'center' }}>{tc(cls.title)}</Text>
+        <Text style={{ color: 'rgba(255, 255, 255, 0.75)', marginTop: 4 }}>{tc(cls.instructor)}</Text>
         <View style={{ marginTop: 12 }}>
-          {status === 'live' && <Badge label="● LIVE NOW" color={colors.danger} filled />}
-          {status === 'upcoming' && <Text style={{ color: '#fff', fontSize: 28, fontWeight: '800' }}>Starts {countdown(cls.start, now)}</Text>}
-          {status === 'completed' && <Badge label="CLASS ENDED" color="#94A3B8" filled />}
+          {status === 'live' && <Badge label={t('liveNow')} color={colors.danger} filled />}
+          {status === 'upcoming' && (
+            <Text style={{ color: '#fff', fontSize: 26, fontWeight: '800', textAlign: 'center' }}>{t('startsIn', { when: countdown(cls.start, now) })}</Text>
+          )}
+          {status === 'completed' && <Badge label={t('classEnded')} color={palette.slate} filled />}
         </View>
       </View>
 
       <Card style={{ marginTop: spacing.md }}>
         {[
-          ['Batch', batch?.name ?? '-'],
-          ['Date', new Date(cls.start).toLocaleDateString([], { dateStyle: 'full' })],
-          ['Time', `${new Date(cls.start).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} (${cls.durationMin} min)`],
-          ['Platform', cls.platform],
+          [t('rowBatch'), batch ? tc(batch.name) : '-'],
+          [t('rowDate'), date(cls.start, 'full')],
+          [t('rowTime'), `${time(cls.start)} (${t('minutes', { n: cls.durationMin })})`],
+          [t('rowPlatform'), cls.platform],
         ].map(([k, v]) => (
           <View key={k} style={[styles.between, { paddingVertical: 6 }]}>
             <Text style={styles.subtitle}>{k}</Text>
@@ -64,31 +68,31 @@ export default function LiveRoomScreen({ route, navigation }: Props) {
       </Card>
 
       {!enrolled ? (
-        <Button title="Join the batch to attend" icon="people" onPress={() => navigation.navigate('BatchDetail', { batchId: cls.batchId })} />
+        <Button title={t('joinBatchToAttend')} icon="people" onPress={() => navigation.navigate('BatchDetail', { batchId: cls.batchId })} />
       ) : status === 'completed' ? (
         cls.recordingId ? (
-          <Button title="Watch recording" icon="play" onPress={() => navigation.replace('Player', { recordingId: cls.recordingId! })} />
+          <Button title={t('watchRecording')} icon="play" onPress={() => navigation.replace('Player', { recordingId: cls.recordingId! })} />
         ) : (
-          <Text style={[styles.subtitle, { textAlign: 'center' }]}>The recording will be uploaded shortly.</Text>
+          <Text style={[styles.subtitle, { textAlign: 'center' }]}>{t('recordingSoon')}</Text>
         )
       ) : (
         <>
-          <Button title={joined ? 'Rejoin class' : 'Join class'} icon="videocam" variant="success" disabled={!canJoin} onPress={join} />
-          {!canJoin && <Text style={[styles.subtitle, { textAlign: 'center', marginTop: 8 }]}>The join button unlocks {JOIN_WINDOW_MIN} minutes before class.</Text>}
+          <Button title={joined ? t('rejoinClass') : t('joinClass')} icon="videocam" variant="success" disabled={!canJoin} onPress={join} />
+          {!canJoin && <Text style={[styles.subtitle, { textAlign: 'center', marginTop: 8 }]}>{t('joinUnlocks', { n: JOIN_WINDOW_MIN })}</Text>}
           {status === 'upcoming' && (
             <Button
-              title={reminded ? 'Reminder set' : 'Remind me'}
+              title={reminded ? t('reminderSet') : t('remindMe')}
               icon={reminded ? 'notifications' : 'notifications-outline'}
               variant="outline"
               style={{ marginTop: spacing.sm }}
               onPress={() => app.toggleReminder(cls.id)}
             />
           )}
-          {joined && <Text style={{ color: colors.success, textAlign: 'center', marginTop: 8, fontWeight: '600' }}>✓ Attendance marked</Text>}
+          {joined && <Text style={{ color: colors.success, textAlign: 'center', marginTop: 8, fontWeight: '600' }}>{t('attendanceMarked')}</Text>}
         </>
       )}
 
-      <SectionHeader title="Before you join" />
+      <SectionHeader title={t('beforeYouJoin')} accent={sectionColors.live} />
       <Card>
         {tips.map((t) => (
           <View key={t} style={[styles.row, { paddingVertical: 5 }]}>
