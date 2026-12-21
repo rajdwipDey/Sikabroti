@@ -44,7 +44,7 @@ src/
 
 - Replace `src/data/mockData.ts` with API calls to your backend.
 - `CheckoutScreen` simulates payment — plug in Razorpay/Stripe and verify payments server-side.
-- Add authentication (student/teacher login) and push notifications (`expo-notifications`) for class reminders.
+- Add teacher/admin login and push notifications (`expo-notifications`) for class reminders.
 - Serve recordings via signed/HLS URLs to protect paid content.
 
 ## Building an installable app
