@@ -43,13 +43,13 @@ export default function ProfileScreen() {
   const app = useApp();
   const errorText = useAuthErrorText();
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState({ name: '', email: '', className: '' });
+  const [form, setForm] = useState({ name: '', phone: '', className: '' });
   const [error, setError] = useState<string>();
   const [saved, setSaved] = useState(false);
   if (!student) return null;
 
   const startEdit = () => {
-    setForm({ name: student.name, email: student.email ?? '', className: student.className ?? '' });
+    setForm({ name: student.name, phone: student.phone ?? '', className: student.className ?? '' });
     setError(undefined);
     setSaved(false);
     setEditing(true);
@@ -67,8 +67,8 @@ export default function ProfileScreen() {
     { label: t('tileDocuments'), value: app.purchasedDocs.length, icon: 'document-text' as const },
   ];
   const details: [keyof typeof Ionicons.glyphMap, string, string | undefined][] = [
-    ['call-outline', t('mobileNumber'), `+91 ${num(student.phone)}`],
-    ['mail-outline', t('emailOptional'), student.email],
+    ['mail-outline', t('email'), student.email],
+    ['call-outline', t('mobileNumber'), student.phone ? `+91 ${num(student.phone)}` : undefined],
     ['ribbon-outline', t('studentClass'), student.className],
     ['id-card-outline', t('studentId'), isDemoStudent(student.id) ? 'DEMO' : student.id.slice(0, 8).toUpperCase()],
     ['calendar-outline', t('memberSince'), date(new Date(student.createdAt).toISOString(), 'dayMonthYear')],
@@ -99,7 +99,7 @@ export default function ProfileScreen() {
       {editing ? (
         <Card>
           <Field label={t('fullName')} icon="person-outline" value={form.name} onChangeText={(v) => setForm((f) => ({ ...f, name: v }))} autoCapitalize="words" />
-          <Field label={t('emailOptional')} icon="mail-outline" value={form.email} onChangeText={(v) => setForm((f) => ({ ...f, email: v }))} keyboardType="email-address" autoCapitalize="none" />
+          <Field label={t('mobileOptional')} icon="call-outline" value={form.phone} onChangeText={(v) => setForm((f) => ({ ...f, phone: v }))} placeholder={t('mobilePlaceholder')} keyboardType="phone-pad" maxLength={17} />
           <Field label={t('studentClass')} icon="ribbon-outline" value={form.className} onChangeText={(v) => setForm((f) => ({ ...f, className: v }))} placeholder={t('studentClassPlaceholder')} />
           {!!error && <Text style={{ color: colors.danger, marginBottom: spacing.sm }}>{error}</Text>}
           <View style={{ flexDirection: 'row', gap: spacing.sm }}>

@@ -9,11 +9,11 @@ import { useI18n } from '../../i18n';
 import { colors, palette, radius, spacing } from '../../theme';
 
 export const authErrorKey: Record<AuthError, StringKey> = {
-  phoneInvalid: 'errPhoneInvalid',
+  emailInvalid: 'errEmailInvalid',
+  emailTaken: 'errEmailTaken',
   passwordShort: 'errPasswordShort',
   nameRequired: 'errNameRequired',
-  emailInvalid: 'errEmailInvalid',
-  phoneTaken: 'errPhoneTaken',
+  phoneInvalid: 'errPhoneInvalid',
   wrongCredentials: 'errWrongCredentials',
 };
 /** Translated message for an auth error (fills in the minimum password length). */
@@ -155,7 +155,8 @@ export const s = StyleSheet.create({
     paddingHorizontal: spacing.md,
     backgroundColor: colors.bg,
   },
-  input: { flex: 1, paddingVertical: 12, marginLeft: 8, fontSize: 16, color: colors.text },
+  // On web, drop the browser's focus outline: the row's border already shows focus.
+  input: { flex: 1, paddingVertical: 12, marginLeft: 8, fontSize: 16, color: colors.text, ...(Platform.OS === 'web' && { outlineWidth: 0 }) },
   error: { color: colors.danger, fontSize: 13, marginTop: 4 },
   formError: {
     flexDirection: 'row',

@@ -9,7 +9,7 @@ import { colors } from '../../theme';
 import { AuthLayout, Field, FormError, s, useAuthErrorText } from './AuthForm';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Signup'>;
-type FieldName = 'name' | 'phone' | 'email' | 'password' | 'confirm';
+type FieldName = 'name' | 'email' | 'phone' | 'password' | 'confirm';
 type Errors = Partial<Record<FieldName, AuthError | 'passwordMismatch'>>;
 
 export default function SignupScreen({ navigation }: Props) {
@@ -29,8 +29,8 @@ export default function SignupScreen({ navigation }: Props) {
   const validate = (): Errors => {
     const e: Errors = {};
     if (!form.name.trim()) e.name = 'nameRequired';
-    if (!isValidPhone(form.phone)) e.phone = 'phoneInvalid';
-    if (form.email.trim() && !isValidEmail(form.email)) e.email = 'emailInvalid';
+    if (!isValidEmail(form.email)) e.email = 'emailInvalid';
+    if (form.phone.trim() && !isValidPhone(form.phone)) e.phone = 'phoneInvalid';
     if (form.password.length < MIN_PASSWORD) e.password = 'passwordShort';
     else if (form.password !== form.confirm) e.confirm = 'passwordMismatch';
     return e;
@@ -54,8 +54,8 @@ export default function SignupScreen({ navigation }: Props) {
     <AuthLayout title={t('signupTitle')} subtitle={t('signupSubtitle')}>
       <FormError text={formError ? errorText(formError) : undefined} />
       <Field label={t('fullName')} icon="person-outline" value={form.name} onChangeText={set('name')} placeholder={t('fullNamePlaceholder')} autoComplete="name" textContentType="name" autoCapitalize="words" error={err('name')} />
-      <Field label={t('mobileNumber')} icon="call-outline" value={form.phone} onChangeText={set('phone')} placeholder={t('mobilePlaceholder')} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={17} error={err('phone')} />
-      <Field label={t('emailOptional')} icon="mail-outline" value={form.email} onChangeText={set('email')} placeholder="name@example.com" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" error={err('email')} />
+      <Field label={t('email')} icon="mail-outline" value={form.email} onChangeText={set('email')} placeholder={t('emailPlaceholder')} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" autoCorrect={false} error={err('email')} />
+      <Field label={t('mobileOptional')} icon="call-outline" value={form.phone} onChangeText={set('phone')} placeholder={t('mobilePlaceholder')} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={17} error={err('phone')} />
       <Field label={t('studentClass')} icon="ribbon-outline" value={form.className} onChangeText={set('className')} placeholder={t('studentClassPlaceholder')} />
       <Field label={t('password')} icon="lock-closed-outline" value={form.password} onChangeText={set('password')} placeholder={t('passwordPlaceholder', { n: MIN_PASSWORD })} password autoComplete="new-password" textContentType="newPassword" autoCapitalize="none" error={err('password')} />
       <Field label={t('confirmPassword')} icon="lock-closed-outline" value={form.confirm} onChangeText={set('confirm')} placeholder={t('confirmPassword')} password autoComplete="new-password" textContentType="newPassword" autoCapitalize="none" returnKeyType="go" onSubmitEditing={submit} error={err('confirm')} />

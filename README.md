@@ -6,7 +6,7 @@ A mobile teaching portal built with **Expo SDK 58 · React Native 0.88 · React 
 
 | Section | What it does |
 |---|---|
-| **Student login** | Sign in with mobile number + password, register a new student (name, mobile, optional email and class), show/hide password, Bengali & English, profile page (edit name/email/class), sign out from the menu or profile. Each student has their own enrollments, purchases and progress. Demo student: `9876543210` / `student123` |
+| **Student login** | Sign up and sign in with **email ID** + password (email is case-insensitive), optional mobile number and class, show/hide password, Bengali & English, profile page (edit name/mobile/class), sign out from the menu or profile. Each student has their own enrollments, purchases and progress. Demo student: `student@demo.com` / `student123` |
 | **Home** | Dashboard: enrolled counts, upcoming/live classes for your batches, "continue watching" |
 | **Courses** | Browse & search courses, filter by subject, syllabus, price, buy or enroll free, "My Learning" |
 | **Batches** | Batch list (schedule, timing, mode, seats left, ongoing/starting soon), join batch, class timetable |
@@ -40,7 +40,7 @@ src/
 
 ## Going to production
 
-- **Student accounts are stored on the phone only** (`src/context/AuthContext.tsx`, passwords as salted SHA-256 hashes). A student who signs up on one phone can't sign in on another, and "Forgot password" only shows a message. Before release, connect `login` / `signup` / `updateProfile` to your server (e.g. OTP login by SMS) — the screens don't need to change — and remove the demo account.
+- **Student accounts are stored on the phone only** (`src/context/AuthContext.tsx`, passwords as salted SHA-256 hashes). A student who signs up on one phone can't sign in on another, and "Forgot password" only shows a message. Before release, connect `login` / `signup` / `updateProfile` to your server (e.g. Firebase Auth or your own API, with email verification and a real password reset) — the screens don't need to change — and remove the demo account.
 
 - Replace `src/data/mockData.ts` with API calls to your backend.
 - `CheckoutScreen` simulates payment — plug in Razorpay/Stripe and verify payments server-side.

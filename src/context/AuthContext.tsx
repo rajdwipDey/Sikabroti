@@ -3,7 +3,7 @@ import * as Crypto from 'expo-crypto';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 /**
- * Student accounts, kept on this device.
+ * Student accounts, kept on this device. Students sign up and sign in with their email ID.
  *
  * There is no server yet, so accounts live in AsyncStorage and passwords are stored only as
  * salted SHA-256 hashes. When a backend exists, replace `login` / `signup` / `updateProfile`
@@ -13,35 +13,39 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 export type Student = {
   id: string;
   name: string;
-  phone: string; // 10-digit mobile number, used to sign in
-  email?: string;
+  email: string; // lower-case; the sign-in ID, so it can't be changed from the profile
+  phone?: string; // optional 10-digit mobile number
   className?: string; // e.g. "Class 12"
   createdAt: number;
 };
 
 type StoredStudent = Student & { salt: string; passwordHash: string };
 
-export type AuthError = 'phoneInvalid' | 'passwordShort' | 'nameRequired' | 'emailInvalid' | 'phoneTaken' | 'wrongCredentials';
+export type AuthError = 'emailInvalid' | 'emailTaken' | 'passwordShort' | 'nameRequired' | 'phoneInvalid' | 'wrongCredentials';
 
 type AuthResult = { ok: true } | { ok: false; error: AuthError };
 
 type Ctx = {
   ready: boolean;
   student: Student | null;
-  login: (phone: string, password: string) => Promise<AuthResult>;
-  signup: (input: { name: string; phone: string; email?: string; className?: string; password: string }) => Promise<AuthResult>;
-  updateProfile: (changes: Partial<Pick<Student, 'name' | 'email' | 'className'>>) => Promise<AuthResult>;
+  login: (email: string, password: string) => Promise<AuthResult>;
+  signup: (input: { name: string; email: string; phone?: string; className?: string; password: string }) => Promise<AuthResult>;
+  updateProfile: (changes: Partial<Pick<Student, 'name' | 'phone' | 'className'>>) => Promise<AuthResult>;
   logout: () => void;
 };
 
-const USERS_KEY = 'sikabroti-students-v1';
-const SESSION_KEY = 'sikabroti-session-v1';
+// v2: accounts are keyed by email (v1 used the mobile number and is not carried over).
+const USERS_KEY = 'sikabroti-students-v2';
+const SESSION_KEY = 'sikabroti-session-v2';
 
 /** Ready-made account so the app can be tried straight away. */
-export const DEMO_STUDENT = { phone: '9876543210', password: 'student123' };
+export const DEMO_STUDENT = { email: 'student@demo.com', password: 'student123' };
 const DEMO_ID = 'demo-student';
 
 const AuthContext = createContext<Ctx | null>(null);
+
+export const normalizeEmail = (email: string) => email.trim().toLowerCase();
+export const isValidEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
 
 /** Accepts Bengali digits (০-৯), spaces, dashes and a +91 / 0 prefix; returns the bare 10 digits. */
 export const normalizePhone = (phone: string) =>
@@ -50,7 +54,6 @@ export const normalizePhone = (phone: string) =>
     .replace(/\D/g, '')
     .replace(/^(91|0)(?=\d{10}$)/, '');
 export const isValidPhone = (phone: string) => /^[6-9]\d{9}$/.test(normalizePhone(phone));
-export const isValidEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 export const MIN_PASSWORD = 6;
 
 const hash = (salt: string, password: string) => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, `${salt}:${password}`);
@@ -61,8 +64,8 @@ async function demoAccount(): Promise<StoredStudent> {
   return {
     id: DEMO_ID,
     name: 'Rahul Das',
-    phone: DEMO_STUDENT.phone,
-    email: 'rahul.demo@example.com',
+    email: DEMO_STUDENT.email,
+    phone: '9876543210',
     className: 'Class 12',
     createdAt: Date.now(),
     salt,
@@ -106,9 +109,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = useCallback<Ctx['login']>(
-    async (phone, password) => {
-      if (!isValidPhone(phone)) return { ok: false, error: 'phoneInvalid' };
-      const user = users.find((u) => u.phone === normalizePhone(phone));
+    async (email, password) => {
+      if (!isValidEmail(email)) return { ok: false, error: 'emailInvalid' };
+      const user = users.find((u) => u.email === normalizeEmail(email));
       if (!user || (await hash(user.salt, password)) !== user.passwordHash) return { ok: false, error: 'wrongCredentials' };
       await startSession(user.id);
       return { ok: true };
@@ -117,20 +120,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const signup = useCallback<Ctx['signup']>(
-    async ({ name, phone, email, className, password }) => {
+    async ({ name, email, phone, className, password }) => {
       if (!name.trim()) return { ok: false, error: 'nameRequired' };
-      if (!isValidPhone(phone)) return { ok: false, error: 'phoneInvalid' };
-      if (email?.trim() && !isValidEmail(email)) return { ok: false, error: 'emailInvalid' };
+      if (!isValidEmail(email)) return { ok: false, error: 'emailInvalid' };
+      if (phone?.trim() && !isValidPhone(phone)) return { ok: false, error: 'phoneInvalid' };
       if (password.length < MIN_PASSWORD) return { ok: false, error: 'passwordShort' };
-      const cleanPhone = normalizePhone(phone);
-      if (users.some((u) => u.phone === cleanPhone)) return { ok: false, error: 'phoneTaken' };
+      const cleanEmail = normalizeEmail(email);
+      if (users.some((u) => u.email === cleanEmail)) return { ok: false, error: 'emailTaken' };
 
       const salt = newId();
       const user: StoredStudent = {
         id: newId(),
         name: name.trim(),
-        phone: cleanPhone,
-        email: email?.trim() || undefined,
+        email: cleanEmail,
+        phone: phone?.trim() ? normalizePhone(phone) : undefined,
         className: className?.trim() || undefined,
         createdAt: Date.now(),
         salt,
@@ -146,14 +149,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const updateProfile = useCallback<Ctx['updateProfile']>(
     async (changes) => {
       if (changes.name !== undefined && !changes.name.trim()) return { ok: false, error: 'nameRequired' };
-      if (changes.email?.trim() && !isValidEmail(changes.email)) return { ok: false, error: 'emailInvalid' };
+      if (changes.phone?.trim() && !isValidPhone(changes.phone)) return { ok: false, error: 'phoneInvalid' };
       await saveUsers(
         users.map((u) =>
           u.id === sessionId
             ? {
                 ...u,
                 ...(changes.name !== undefined && { name: changes.name.trim() }),
-                ...(changes.email !== undefined && { email: changes.email.trim() || undefined }),
+                ...(changes.phone !== undefined && { phone: changes.phone.trim() ? normalizePhone(changes.phone) : undefined }),
                 ...(changes.className !== undefined && { className: changes.className.trim() || undefined }),
               }
             : u,
