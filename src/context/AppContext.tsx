@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { isDemoStudent } from './AuthContext';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 type Progress = Record<string, { position: number; duration: number; updatedAt: number }>;
@@ -12,10 +13,20 @@ type State = {
   bookmarks: string[];
 };
 
-const initial: State = {
+/** The demo student starts with a few enrollments so every section has something to show. */
+const demoInitial: State = {
   enrolledCourses: ['c4'],
   enrolledBatches: ['b1', 'b5'],
   purchasedDocs: ['d3'],
+  reminders: [],
+  watchProgress: {},
+  bookmarks: [],
+};
+/** A newly registered student starts with nothing enrolled. */
+const emptyInitial: State = {
+  enrolledCourses: [],
+  enrolledBatches: [],
+  purchasedDocs: [],
   reminders: [],
   watchProgress: {},
   bookmarks: [],
@@ -32,25 +43,33 @@ type Ctx = State & {
   reset: () => void;
 };
 
-const STORAGE_KEY = 'sikabroti-state-v1';
+/** The demo student keeps the key used before logins existed, so earlier progress is kept. */
+const storageKeyFor = (studentId: string) => (isDemoStudent(studentId) ? 'sikabroti-state-v1' : `sikabroti-state-v1-${studentId}`);
 const AppContext = createContext<Ctx | null>(null);
 
 const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 const add = (list: string[], id: string) => (list.includes(id) ? list : [...list, id]);
 
-export function AppProvider({ children }: { children: React.ReactNode }) {
+/**
+ * Enrollments, purchases and progress for one signed-in student. Give it `key={studentId}`
+ * so switching students starts from a fresh state instead of carrying the last one's over.
+ */
+export function AppProvider({ studentId, children }: { studentId: string; children: React.ReactNode }) {
+  const initial = isDemoStudent(studentId) ? demoInitial : emptyInitial;
+  const storageKey = storageKeyFor(studentId);
   const [state, setState] = useState<State>(initial);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY)
+    AsyncStorage.getItem(storageKey)
       .then((raw) => raw && setState({ ...initial, ...JSON.parse(raw) }))
       .finally(() => setReady(true));
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storageKey]);
 
   useEffect(() => {
-    if (ready) AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)).catch(() => {});
-  }, [state, ready]);
+    if (ready) AsyncStorage.setItem(storageKey, JSON.stringify(state)).catch(() => {});
+  }, [state, ready, storageKey]);
 
   const enrollCourse = useCallback((id: string) => setState((s) => ({ ...s, enrolledCourses: add(s.enrolledCourses, id) })), []);
   const enrollBatch = useCallback(
@@ -66,7 +85,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setState((s) => ({ ...s, watchProgress: { ...s.watchProgress, [id]: { position, duration, updatedAt: Date.now() } } })),
     [],
   );
-  const reset = useCallback(() => setState(initial), []);
+  const reset = useCallback(() => setState(initial), [initial]);
 
   const value = useMemo(
     () => ({ ...state, ready, enrollCourse, enrollBatch, purchaseDoc, toggleReminder, toggleBookmark, saveProgress, reset }),

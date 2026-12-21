@@ -3,6 +3,12 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+import { AppProvider } from '../context/AppContext';
+import { useAuth } from '../context/AuthContext';
+import LoginScreen from '../screens/auth/LoginScreen';
+import SignupScreen from '../screens/auth/SignupScreen';
+import ProfileScreen from '../screens/ProfileScreen';
 import BatchDetailScreen from '../screens/BatchDetailScreen';
 import CheckoutScreen from '../screens/CheckoutScreen';
 import CourseDetailScreen from '../screens/CourseDetailScreen';
@@ -17,9 +23,10 @@ import RecordingsScreen from '../screens/RecordingsScreen';
 import { colors } from '../theme';
 import { useI18n } from '../i18n';
 import SideMenu, { HeaderActions } from './SideMenu';
-import { RootStackParamList, TabParamList } from './types';
+import { AuthStackParamList, RootStackParamList, TabParamList } from './types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+const AuthStack = createNativeStackNavigator<AuthStackParamList>();
 const Tab = createBottomTabNavigator<TabParamList>();
 
 const tabIcons: Record<keyof TabParamList, [keyof typeof Ionicons.glyphMap, keyof typeof Ionicons.glyphMap]> = {
@@ -57,19 +64,51 @@ function Tabs() {
 
 const theme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, primary: colors.primary, background: colors.bg } };
 
-export default function RootNavigator() {
+/** Login and sign-up, shown until a student is signed in. */
+function AuthScreens() {
+  return (
+    <AuthStack.Navigator screenOptions={{ headerShown: false, animation: 'fade' }}>
+      <AuthStack.Screen name="Login" component={LoginScreen} />
+      <AuthStack.Screen name="Signup" component={SignupScreen} />
+    </AuthStack.Navigator>
+  );
+}
+
+function StudentScreens() {
   const { t } = useI18n();
   return (
+    <Stack.Navigator screenOptions={{ headerBackButtonDisplayMode: 'minimal', headerTitleStyle: { fontWeight: '700' } }}>
+      <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
+      <Stack.Screen name="CourseDetail" component={CourseDetailScreen} options={{ title: t('titleCourse') }} />
+      <Stack.Screen name="BatchDetail" component={BatchDetailScreen} options={{ title: t('titleBatch') }} />
+      <Stack.Screen name="DocumentDetail" component={DocumentDetailScreen} options={{ title: t('titleDocument') }} />
+      <Stack.Screen name="Checkout" component={CheckoutScreen} options={{ title: t('titleCheckout'), presentation: 'modal' }} />
+      <Stack.Screen name="Player" component={PlayerScreen} options={{ title: t('titleRecording') }} />
+      <Stack.Screen name="LiveRoom" component={LiveRoomScreen} options={{ title: t('titleLiveClass') }} />
+      <Stack.Screen name="Profile" component={ProfileScreen} options={{ title: t('titleProfile') }} />
+    </Stack.Navigator>
+  );
+}
+
+export default function RootNavigator() {
+  const { ready, student } = useAuth();
+  if (!ready) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg }}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
+  return (
     <NavigationContainer theme={theme}>
-      <Stack.Navigator screenOptions={{ headerBackButtonDisplayMode: 'minimal', headerTitleStyle: { fontWeight: '700' } }}>
-        <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
-        <Stack.Screen name="CourseDetail" component={CourseDetailScreen} options={{ title: t('titleCourse') }} />
-        <Stack.Screen name="BatchDetail" component={BatchDetailScreen} options={{ title: t('titleBatch') }} />
-        <Stack.Screen name="DocumentDetail" component={DocumentDetailScreen} options={{ title: t('titleDocument') }} />
-        <Stack.Screen name="Checkout" component={CheckoutScreen} options={{ title: t('titleCheckout'), presentation: 'modal' }} />
-        <Stack.Screen name="Player" component={PlayerScreen} options={{ title: t('titleRecording') }} />
-        <Stack.Screen name="LiveRoom" component={LiveRoomScreen} options={{ title: t('titleLiveClass') }} />
-      </Stack.Navigator>
+      {student ? (
+        // A fresh AppProvider per student, so each one sees only their own enrollments and progress.
+        <AppProvider key={student.id} studentId={student.id}>
+          <StudentScreens />
+        </AppProvider>
+      ) : (
+        <AuthScreens />
+      )}
     </NavigationContainer>
   );
 }

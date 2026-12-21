@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Badge, Button, Card, Cover, Meta, PhotoTag, ProgressBar, SectionHeader, styles, VideoThumb } from '../components/ui';
 import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/AuthContext';
 import { batches, classStatus, courses, documents, getBatch, getCourse, liveClasses, recordings } from '../data/mockData';
 import { useI18n } from '../i18n';
 import { StringKey } from '../i18n/strings';
@@ -26,6 +27,7 @@ export default function HomeScreen() {
   const app = useApp();
   const now = useNow();
   const { t, tc, price, duration, date } = useI18n();
+  const { student } = useAuth();
 
   const openSection = (screen: keyof TabParamList, segment?: CoursesSegment) =>
     screen === 'Courses' ? nav.navigate('Tabs', { screen, params: { segment } }) : nav.navigate('Tabs', { screen });
@@ -63,7 +65,7 @@ export default function HomeScreen() {
         {/* Soft decorative circles for a little color and depth. */}
         <View style={[home.bubble, { width: 160, height: 160, right: -40, top: -50, backgroundColor: palette.navy }]} />
         <View style={[home.bubble, { width: 90, height: 90, right: 70, bottom: -40, backgroundColor: palette.maroon }]} />
-        <Text style={{ color: 'rgba(255, 255, 255, 0.75)', fontSize: 14 }}>{t('welcome')}</Text>
+        <Text style={{ color: 'rgba(255, 255, 255, 0.75)', fontSize: 14 }}>{student ? t('hello', { name: student.name.split(' ')[0] }) : t('welcome')}</Text>
         <Text style={{ color: '#fff', fontSize: 24, fontWeight: '800', marginTop: 4 }}>{t('keepLearning')}</Text>
         <Text style={{ color: 'rgba(255, 255, 255, 0.85)', marginTop: 6 }}>
           {myClasses.length === 1

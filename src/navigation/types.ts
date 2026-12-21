@@ -19,6 +19,13 @@ export type RootStackParamList = {
   Checkout: { kind: 'document' | 'course' | 'batch'; id: string };
   Player: { recordingId: string };
   LiveRoom: { classId: string };
+  Profile: undefined;
+};
+
+/** Screens shown while no student is signed in. */
+export type AuthStackParamList = {
+  Login: undefined;
+  Signup: undefined;
 };
 
 declare global {

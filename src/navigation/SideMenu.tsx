@@ -3,6 +3,9 @@ import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import React, { useEffect, useState } from 'react';
 import { Animated, Modal, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import { useAuth } from '../context/AuthContext';
+import { Avatar, confirmLogout } from '../screens/ProfileScreen';
 import { Lang, useI18n } from '../i18n';
 import { colors, radius, sectionColors, spacing } from '../theme';
 import { TabParamList } from './types';
@@ -27,6 +30,8 @@ type Props = BottomTabBarProps & { open: boolean; onClose: () => void };
  */
 export default function SideMenu({ state, descriptors, navigation, open, onClose }: Props) {
   const { t } = useI18n();
+  const { student, logout } = useAuth();
+  const rootNav = useNavigation();
   const insets = useSafeAreaInsets();
   const { width: screenWidth } = useWindowDimensions();
   const menuWidth = Math.min(300, screenWidth * 0.8);
@@ -62,6 +67,25 @@ export default function SideMenu({ state, descriptors, navigation, open, onClose
           <Text style={styles.brandTagline}>{t('tagline')}</Text>
         </View>
 
+        {student && (
+          <Pressable
+            onPress={() => {
+              onClose();
+              rootNav.navigate('Profile');
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={t('navProfile')}
+            style={({ pressed }) => [styles.studentCard, pressed && styles.itemPressed]}
+          >
+            <Avatar name={student.name} size={44} />
+            <View style={{ flex: 1, marginLeft: spacing.md }}>
+              <Text style={styles.studentName} numberOfLines={1}>{student.name}</Text>
+              <Text style={styles.studentLink}>{t('navProfile')}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+          </Pressable>
+        )}
+
         {state.routes.map((route, index) => {
           const { options } = descriptors[route.key];
           const focused = state.index === index;
@@ -96,6 +120,17 @@ export default function SideMenu({ state, descriptors, navigation, open, onClose
             <Text style={styles.languageTitle}>{t('language')} / Language</Text>
           </View>
           <LanguageSwitch />
+          <Pressable
+            onPress={() => {
+              onClose();
+              confirmLogout(t, logout);
+            }}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.logout, pressed && styles.itemPressed]}
+          >
+            <Ionicons name="log-out-outline" size={20} color={colors.danger} />
+            <Text style={styles.logoutText}>{t('logout')}</Text>
+          </Pressable>
         </View>
       </Animated.View>
     </Modal>
@@ -131,7 +166,7 @@ export function LanguageSwitch() {
 }
 
 /** Header buttons: a one-tap language toggle (shows the other language) and the ☰ menu. */
-export function HeaderActions({ onMenu }: { onMenu: () => void }) {
+export function HeaderActions({ onMenu }: { onMenu?: () => void }) {
   const { lang, setLang, t } = useI18n();
   const other = LANGS.find((l) => l.id !== lang)!;
   return (
@@ -146,6 +181,7 @@ export function HeaderActions({ onMenu }: { onMenu: () => void }) {
         <Ionicons name="language" size={15} color={colors.primary} />
         <Text style={styles.langPillText}>{other.label}</Text>
       </Pressable>
+      {onMenu && (
       <Pressable
         onPress={onMenu}
         hitSlop={12}
@@ -155,6 +191,7 @@ export function HeaderActions({ onMenu }: { onMenu: () => void }) {
       >
         <Ionicons name="menu" size={26} color={colors.text} />
       </Pressable>
+      )}
     </View>
   );
 }
@@ -213,6 +250,24 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     color: colors.text,
   },
+  studentCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: spacing.sm,
+    marginBottom: spacing.sm,
+    borderRadius: radius.md,
+    backgroundColor: colors.bg,
+  },
+  studentName: { fontSize: 16, fontWeight: '700', color: colors.text },
+  studentLink: { fontSize: 13, color: colors.primary, fontWeight: '600', marginTop: 2 },
+  logout: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  logoutText: { fontSize: 15, fontWeight: '700', color: colors.danger },
   languageBox: {
     marginTop: 'auto',
     paddingTop: spacing.lg,
