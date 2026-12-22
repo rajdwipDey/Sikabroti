@@ -1,13 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as Crypto from 'expo-crypto';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { api, ApiError, setAuthToken } from '../api/client';
 
 /**
- * Student accounts, kept on this device. Students sign up and sign in with their email ID.
- *
- * There is no server yet, so accounts live in AsyncStorage and passwords are stored only as
- * salted SHA-256 hashes. When a backend exists, replace `login` / `signup` / `updateProfile`
- * with API calls and keep the same interface, so no screen needs to change.
+ * Student accounts on the Sikkhabroti backend. Students sign up and sign in with their email ID;
+ * the server returns a login token, which is kept on the device so the student stays signed in.
+ * Enrollments and purchases live on the server too, so they follow the student to any device.
  */
 
 export type Student = {
@@ -17,13 +15,35 @@ export type Student = {
   phone?: string; // optional 10-digit mobile number
   className?: string; // e.g. "Class 12"
   createdAt: number;
+  enrolledCourses: string[];
+  enrolledBatches: string[];
+  purchasedDocs: string[];
 };
 
-type StoredStudent = Student & { salt: string; passwordHash: string };
+/** The user object as the API sends it. */
+type ApiUser = Omit<Student, 'createdAt' | 'enrolledCourses' | 'enrolledBatches' | 'purchasedDocs'> & {
+  role: string;
+  createdAt: string;
+  enrolledCourses?: string[];
+  enrolledBatches?: string[];
+  purchasedDocs?: string[];
+};
 
-export type AuthError = 'emailInvalid' | 'emailTaken' | 'passwordShort' | 'nameRequired' | 'phoneInvalid' | 'wrongCredentials';
+export type AuthError =
+  | 'emailInvalid'
+  | 'emailTaken'
+  | 'passwordShort'
+  | 'nameRequired'
+  | 'phoneInvalid'
+  | 'wrongCredentials'
+  | 'network'
+  | 'server'
+  | 'batchFull'
+  | 'paymentRequired';
 
 type AuthResult = { ok: true } | { ok: false; error: AuthError };
+
+export type EnrollKind = 'course' | 'batch' | 'document';
 
 type Ctx = {
   ready: boolean;
@@ -31,16 +51,15 @@ type Ctx = {
   login: (email: string, password: string) => Promise<AuthResult>;
   signup: (input: { name: string; email: string; phone?: string; className?: string; password: string }) => Promise<AuthResult>;
   updateProfile: (changes: Partial<Pick<Student, 'name' | 'phone' | 'className'>>) => Promise<AuthResult>;
+  /** Enroll in a course/batch or get a document. Paid items need online payment (coming with Razorpay). */
+  enroll: (kind: EnrollKind, id: string) => Promise<AuthResult>;
   logout: () => void;
 };
 
-// v2: accounts are keyed by email (v1 used the mobile number and is not carried over).
-const USERS_KEY = 'sikabroti-students-v2';
-const SESSION_KEY = 'sikabroti-session-v2';
+const TOKEN_KEY = 'sikabroti-token-v1';
 
-/** Ready-made account so the app can be tried straight away. */
+/** Demo account seeded on the server (`npm run seed -- --demo`), offered on the login screen in development. */
 export const DEMO_STUDENT = { email: 'student@demo.com', password: 'student123' };
-const DEMO_ID = 'demo-student';
 
 const AuthContext = createContext<Ctx | null>(null);
 
@@ -54,69 +73,79 @@ export const normalizePhone = (phone: string) =>
     .replace(/\D/g, '')
     .replace(/^(91|0)(?=\d{10}$)/, '');
 export const isValidPhone = (phone: string) => /^[6-9]\d{9}$/.test(normalizePhone(phone));
-export const MIN_PASSWORD = 6;
+/** Must match the server's rule (User model: minlength 8). */
+export const MIN_PASSWORD = 8;
 
-const hash = (salt: string, password: string) => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, `${salt}:${password}`);
-const newId = () => Crypto.randomUUID();
+const toStudent = (u: ApiUser): Student => ({
+  id: u.id,
+  name: u.name,
+  email: u.email,
+  phone: u.phone || undefined,
+  className: u.className || undefined,
+  createdAt: new Date(u.createdAt).getTime(),
+  enrolledCourses: u.enrolledCourses ?? [],
+  enrolledBatches: u.enrolledBatches ?? [],
+  purchasedDocs: u.purchasedDocs ?? [],
+});
 
-async function demoAccount(): Promise<StoredStudent> {
-  const salt = 'demo-salt';
-  return {
-    id: DEMO_ID,
-    name: 'Rahul Das',
-    email: DEMO_STUDENT.email,
-    phone: '9876543210',
-    className: 'Class 12',
-    createdAt: Date.now(),
-    salt,
-    passwordHash: await hash(salt, DEMO_STUDENT.password),
-  };
+/** Turns a failed API call into one of the messages the screens know how to show. */
+function toAuthError(err: unknown): AuthError {
+  if (!(err instanceof ApiError)) return 'server';
+  if (err.status === 0) return 'network';
+  if (err.status === 401) return 'wrongCredentials';
+  if (err.status === 402) return 'paymentRequired';
+  if (err.status === 409) return /email/i.test(err.message) ? 'emailTaken' : 'batchFull';
+  if (err.status === 400 && err.details?.email) return 'emailInvalid';
+  if (err.status === 400 && err.details?.password) return 'passwordShort';
+  return 'server';
 }
 
-const publicPart = ({ salt: _s, passwordHash: _p, ...student }: StoredStudent): Student => student;
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [users, setUsers] = useState<StoredStudent[]>([]);
-  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [student, setStudent] = useState<Student | null>(null);
   const [ready, setReady] = useState(false);
 
+  const startSession = useCallback(async (token: string | null, user: ApiUser | null) => {
+    setAuthToken(token);
+    setStudent(user ? toStudent(user) : null);
+    if (token) await AsyncStorage.setItem(TOKEN_KEY, token);
+    else await AsyncStorage.removeItem(TOKEN_KEY);
+  }, []);
+
+  // On startup, sign back in with the saved token.
   useEffect(() => {
     (async () => {
       try {
-        const [rawUsers, savedSession] = await Promise.all([AsyncStorage.getItem(USERS_KEY), AsyncStorage.getItem(SESSION_KEY)]);
-        let list: StoredStudent[] = rawUsers ? JSON.parse(rawUsers) : [];
-        if (!list.some((u) => u.id === DEMO_ID)) {
-          list = [await demoAccount(), ...list];
-          await AsyncStorage.setItem(USERS_KEY, JSON.stringify(list));
+        const token = await AsyncStorage.getItem(TOKEN_KEY);
+        if (!token) return;
+        setAuthToken(token);
+        try {
+          setStudent(toStudent(await api<ApiUser>('/auth/me')));
+        } catch (err) {
+          // Expired or revoked token: forget it. Offline: show login, but keep the token for next time.
+          setAuthToken(null);
+          if (err instanceof ApiError && err.status === 401) await AsyncStorage.removeItem(TOKEN_KEY);
         }
-        setUsers(list);
-        if (savedSession && list.some((u) => u.id === savedSession)) setSessionId(savedSession);
       } finally {
         setReady(true);
       }
     })();
   }, []);
 
-  const saveUsers = useCallback(async (list: StoredStudent[]) => {
-    setUsers(list);
-    await AsyncStorage.setItem(USERS_KEY, JSON.stringify(list));
-  }, []);
-
-  const startSession = useCallback(async (id: string | null) => {
-    setSessionId(id);
-    if (id) await AsyncStorage.setItem(SESSION_KEY, id);
-    else await AsyncStorage.removeItem(SESSION_KEY);
-  }, []);
-
   const login = useCallback<Ctx['login']>(
     async (email, password) => {
       if (!isValidEmail(email)) return { ok: false, error: 'emailInvalid' };
-      const user = users.find((u) => u.email === normalizeEmail(email));
-      if (!user || (await hash(user.salt, password)) !== user.passwordHash) return { ok: false, error: 'wrongCredentials' };
-      await startSession(user.id);
-      return { ok: true };
+      try {
+        const { token, user } = await api<{ token: string; user: ApiUser }>('/auth/login', {
+          method: 'POST',
+          body: { email: normalizeEmail(email), password },
+        });
+        await startSession(token, user);
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: toAuthError(err) };
+      }
     },
-    [users, startSession],
+    [startSession],
   );
 
   const signup = useCallback<Ctx['signup']>(
@@ -125,56 +154,62 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!isValidEmail(email)) return { ok: false, error: 'emailInvalid' };
       if (phone?.trim() && !isValidPhone(phone)) return { ok: false, error: 'phoneInvalid' };
       if (password.length < MIN_PASSWORD) return { ok: false, error: 'passwordShort' };
-      const cleanEmail = normalizeEmail(email);
-      if (users.some((u) => u.email === cleanEmail)) return { ok: false, error: 'emailTaken' };
-
-      const salt = newId();
-      const user: StoredStudent = {
-        id: newId(),
-        name: name.trim(),
-        email: cleanEmail,
-        phone: phone?.trim() ? normalizePhone(phone) : undefined,
-        className: className?.trim() || undefined,
-        createdAt: Date.now(),
-        salt,
-        passwordHash: await hash(salt, password),
-      };
-      await saveUsers([...users, user]);
-      await startSession(user.id);
-      return { ok: true };
+      try {
+        const { token, user } = await api<{ token: string; user: ApiUser }>('/auth/register', {
+          method: 'POST',
+          body: {
+            name: name.trim(),
+            email: normalizeEmail(email),
+            phone: phone?.trim() ? normalizePhone(phone) : undefined,
+            className: className?.trim() || undefined,
+            password,
+          },
+        });
+        await startSession(token, user);
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: toAuthError(err) };
+      }
     },
-    [users, saveUsers, startSession],
+    [startSession],
   );
 
-  const updateProfile = useCallback<Ctx['updateProfile']>(
-    async (changes) => {
-      if (changes.name !== undefined && !changes.name.trim()) return { ok: false, error: 'nameRequired' };
-      if (changes.phone?.trim() && !isValidPhone(changes.phone)) return { ok: false, error: 'phoneInvalid' };
-      await saveUsers(
-        users.map((u) =>
-          u.id === sessionId
-            ? {
-                ...u,
-                ...(changes.name !== undefined && { name: changes.name.trim() }),
-                ...(changes.phone !== undefined && { phone: changes.phone.trim() ? normalizePhone(changes.phone) : undefined }),
-                ...(changes.className !== undefined && { className: changes.className.trim() || undefined }),
-              }
-            : u,
-        ),
-      );
+  const updateProfile = useCallback<Ctx['updateProfile']>(async (changes) => {
+    if (changes.name !== undefined && !changes.name.trim()) return { ok: false, error: 'nameRequired' };
+    if (changes.phone?.trim() && !isValidPhone(changes.phone)) return { ok: false, error: 'phoneInvalid' };
+    try {
+      const user = await api<ApiUser>('/auth/me', {
+        method: 'PATCH',
+        body: {
+          ...(changes.name !== undefined && { name: changes.name.trim() }),
+          ...(changes.phone !== undefined && { phone: changes.phone.trim() ? normalizePhone(changes.phone) : '' }),
+          ...(changes.className !== undefined && { className: changes.className.trim() }),
+        },
+      });
+      setStudent(toStudent(user));
       return { ok: true };
-    },
-    [users, sessionId, saveUsers],
-  );
+    } catch (err) {
+      return { ok: false, error: toAuthError(err) };
+    }
+  }, []);
+
+  const enroll = useCallback<Ctx['enroll']>(async (kind, id) => {
+    try {
+      setStudent(toStudent(await api<ApiUser>('/me/enroll', { method: 'POST', body: { kind, id } })));
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: toAuthError(err) };
+    }
+  }, []);
 
   const logout = useCallback(() => {
-    startSession(null).catch(() => {});
+    startSession(null, null).catch(() => {});
   }, [startSession]);
 
-  const current = users.find((u) => u.id === sessionId);
-  const student = useMemo(() => (current ? publicPart(current) : null), [current]);
-
-  const value = useMemo(() => ({ ready, student, login, signup, updateProfile, logout }), [ready, student, login, signup, updateProfile, logout]);
+  const value = useMemo(
+    () => ({ ready, student, login, signup, updateProfile, enroll, logout }),
+    [ready, student, login, signup, updateProfile, enroll, logout],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
@@ -183,5 +218,3 @@ export const useAuth = () => {
   if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
   return ctx;
 };
-
-export const isDemoStudent = (id: string) => id === DEMO_ID;

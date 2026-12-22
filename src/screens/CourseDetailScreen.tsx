@@ -4,8 +4,10 @@ import React from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { Badge, Button, Card, Meta, SectionHeader, styles } from '../components/ui';
 import { useApp } from '../context/AppContext';
-import { batches, getCourse, recordings } from '../data/mockData';
+import { useData } from '../context/DataContext';
 import { RootStackParamList } from '../navigation/types';
+import { useAuthErrorText } from './auth/AuthForm';
+import { notify } from '../utils/notify';
 import { useI18n } from '../i18n';
 import { colors, sectionColors, spacing } from '../theme';
 import { BatchCard } from './CoursesScreen';
@@ -13,17 +15,20 @@ import { BatchCard } from './CoursesScreen';
 type Props = NativeStackScreenProps<RootStackParamList, 'CourseDetail'>;
 
 export default function CourseDetailScreen({ route, navigation }: Props) {
+  const { batches, getCourse, recordings } = useData();
   const course = getCourse(route.params.courseId);
   const app = useApp();
   const { t, tc, num, price, duration } = useI18n();
+  const errorText = useAuthErrorText();
   if (!course) return null;
   const enrolled = app.enrolledCourses.includes(course.id);
   const courseBatches = batches.filter((b) => b.courseId === course.id);
   const courseRecordings = recordings.filter((r) => r.courseId === course.id);
 
-  const enroll = () => {
-    if (course.price === 0) app.enrollCourse(course.id);
-    else navigation.navigate('Checkout', { kind: 'course', id: course.id });
+  const enroll = async () => {
+    if (course.price > 0) return navigation.navigate('Checkout', { kind: 'course', id: course.id });
+    const res = await app.enrollCourse(course.id);
+    if (!res.ok) notify(t('enrollFailed'), errorText(res.error));
   };
 
   return (

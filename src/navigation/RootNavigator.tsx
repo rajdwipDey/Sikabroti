@@ -6,6 +6,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { AppProvider } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
+import { DataProvider } from '../context/DataContext';
 import LoginScreen from '../screens/auth/LoginScreen';
 import SignupScreen from '../screens/auth/SignupScreen';
 import ProfileScreen from '../screens/ProfileScreen';
@@ -102,10 +103,12 @@ export default function RootNavigator() {
   return (
     <NavigationContainer theme={theme}>
       {student ? (
-        // A fresh AppProvider per student, so each one sees only their own enrollments and progress.
-        <AppProvider key={student.id} studentId={student.id}>
-          <StudentScreens />
-        </AppProvider>
+        // Fresh data and app state per student, so each one sees only their own enrollments and progress.
+        <DataProvider key={student.id}>
+          <AppProvider studentId={student.id}>
+            <StudentScreens />
+          </AppProvider>
+        </DataProvider>
       ) : (
         <AuthScreens />
       )}

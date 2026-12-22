@@ -10,8 +10,9 @@ export type Course = {
   rating: number;
   price: number;
   color: string;
-  /** Cover photo (dummy image for the demo). */
-  image: string;
+  /** Cover photo URL (optional; the card colour is shown without one). */
+  image?: string;
+  published?: boolean;
   syllabus: string[];
 };
 
@@ -27,7 +28,7 @@ export type Batch = {
   enrolled: number;
   mode: 'Online' | 'Offline' | 'Hybrid';
   fee: number;
-  image: string;
+  image?: string;
 };
 
 export type DocumentItem = {
@@ -41,7 +42,7 @@ export type DocumentItem = {
   author: string;
   description: string;
   url: string;
-  image: string;
+  image?: string;
 };
 
 export type LiveClass = {
@@ -64,6 +65,9 @@ export type Recording = {
   instructor: string;
   recordedOn: string;
   durationMin: number;
-  videoUrl: string;
+  /** External video link (YouTube or any URL). */
+  videoUrl?: string;
+  /** A video uploaded to Google Cloud Storage (signed playback link; coming later). */
+  videoId?: string;
   chapter: string;
 };

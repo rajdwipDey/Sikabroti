@@ -4,8 +4,9 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Button, Card, SectionHeader, styles } from '../components/ui';
 import { useApp } from '../context/AppContext';
-import { documents, getBatch, getCourse } from '../data/mockData';
+import { useData } from '../context/DataContext';
 import { RootStackParamList } from '../navigation/types';
+import { useAuthErrorText } from './auth/AuthForm';
 import { useI18n } from '../i18n';
 import { StringKey } from '../i18n/strings';
 import { colors, radius, spacing } from '../theme';
@@ -22,6 +23,7 @@ const COUPONS: Record<string, number> = { LEARN10: 0.1, STUDENT20: 0.2 };
 export default function CheckoutScreen({ route, navigation }: Props) {
   const { kind, id } = route.params;
   const app = useApp();
+  const { getDocument, getBatch, getCourse } = useData();
   const { t, tc, price } = useI18n();
   const formatPrice = price;
   const [method, setMethod] = useState('upi');
@@ -29,10 +31,12 @@ export default function CheckoutScreen({ route, navigation }: Props) {
   const [discount, setDiscount] = useState(0);
   const [couponMsg, setCouponMsg] = useState('');
   const [status, setStatus] = useState<'idle' | 'paying' | 'done'>('idle');
+  const [payError, setPayError] = useState('');
+  const errorText = useAuthErrorText();
 
   const item =
     kind === 'document'
-      ? (() => { const d = documents.find((x) => x.id === id)!; return { title: tc(d.title), sub: t('subDocument', { type: tc(d.type), n: d.pages }), price: d.price }; })()
+      ? (() => { const d = getDocument(id)!; return { title: tc(d.title), sub: t('subDocument', { type: tc(d.type), n: d.pages }), price: d.price }; })()
       : kind === 'course'
         ? (() => { const c = getCourse(id)!; return { title: tc(c.title), sub: t('subCourse', { name: tc(c.instructor) }), price: c.price }; })()
         : (() => { const b = getBatch(id)!; return { title: tc(b.name), sub: t('subBatch', { schedule: tc(b.schedule) }), price: b.fee }; })();
@@ -47,15 +51,16 @@ export default function CheckoutScreen({ route, navigation }: Props) {
     setCouponMsg(pct ? t('couponApplied', { n: pct * 100 }) : t('invalidCoupon'));
   };
 
-  const pay = () => {
+  const pay = async () => {
     setStatus('paying');
-    // Demo only: replace with a real payment gateway (e.g. Razorpay / Stripe SDK) and server-side verification.
-    setTimeout(() => {
-      if (kind === 'document') app.purchaseDoc(id);
-      else if (kind === 'course') app.enrollCourse(id);
-      else app.enrollBatch(id, getBatch(id)!.courseId);
-      setStatus('done');
-    }, 1500);
+    setPayError('');
+    // Demo checkout: the server enrolls without payment while DEMO_CHECKOUT=true. Razorpay replaces this.
+    const res = await (kind === 'document' ? app.purchaseDoc(id) : kind === 'course' ? app.enrollCourse(id) : app.enrollBatch(id));
+    if (res.ok) setStatus('done');
+    else {
+      setStatus('idle');
+      setPayError(errorText(res.error));
+    }
   };
 
   if (status === 'done') {
@@ -123,6 +128,7 @@ export default function CheckoutScreen({ route, navigation }: Props) {
         </View>
       </Card>
 
+      {!!payError && <Text style={{ color: colors.danger, marginTop: spacing.md, textAlign: 'center' }}>{payError}</Text>}
       {status === 'paying' ? (
         <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: spacing.lg }} />
       ) : (

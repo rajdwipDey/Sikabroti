@@ -4,7 +4,8 @@ import React, { useState } from 'react';
 import { Alert, Linking, ScrollView, Text, View } from 'react-native';
 import { Badge, Button, Card, SectionHeader, styles } from '../components/ui';
 import { useApp } from '../context/AppContext';
-import { classStatus, getBatch, liveClasses } from '../data/mockData';
+import { useData } from '../context/DataContext';
+import { classStatus } from '../data/classStatus';
 import { RootStackParamList } from '../navigation/types';
 import { useI18n } from '../i18n';
 import { colors, palette, sectionColors, spacing } from '../theme';
@@ -14,6 +15,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'LiveRoom'>;
 const JOIN_WINDOW_MIN = 10; // students can join 10 minutes before start
 
 export default function LiveRoomScreen({ route, navigation }: Props) {
+  const { liveClasses, getBatch } = useData();
   const cls = liveClasses.find((c) => c.id === route.params.classId);
   const app = useApp();
   const now = useNow(1000);

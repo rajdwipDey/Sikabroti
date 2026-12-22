@@ -4,7 +4,8 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, SectionList, Text, View } from 'react-native';
 import { Badge, Button, Card, Empty, Meta, Segmented, styles } from '../components/ui';
 import { useApp } from '../context/AppContext';
-import { ClassStatus, classStatus, getBatch, liveClasses } from '../data/mockData';
+import { useData } from '../context/DataContext';
+import { ClassStatus, classStatus } from '../data/classStatus';
 import { LiveClass } from '../data/types';
 import { useI18n } from '../i18n';
 import { colors, sectionColors, spacing } from '../theme';
@@ -19,6 +20,7 @@ const dayOffset = (iso: string) => {
 
 export default function LiveClassesScreen() {
   const app = useApp();
+  const { liveClasses } = useData();
   const now = useNow();
   const { t, date } = useI18n();
   const [tab, setTab] = useState<'Upcoming' | 'Completed'>('Upcoming');
@@ -39,7 +41,7 @@ export default function LiveClassesScreen() {
     const groups: Record<string, LiveClass[]> = {};
     list.forEach((c) => (groups[dayLabel(c.start)] ??= []).push(c));
     return Object.entries(groups).map(([title, data]) => ({ title, data }));
-  }, [tab, scope, now, app.enrolledBatches, t, date]);
+  }, [liveClasses, tab, scope, now, app.enrolledBatches, t, date]);
 
   return (
     <SectionList
@@ -66,6 +68,7 @@ export default function LiveClassesScreen() {
 function LiveClassCard({ item, status, now }: { item: LiveClass; status: ClassStatus; now: number }) {
   const nav = useNavigation();
   const app = useApp();
+  const { getBatch } = useData();
   const { t, tc, time, countdown } = useI18n();
   const reminded = app.reminders.includes(item.id);
   const enrolled = app.enrolledBatches.includes(item.batchId);

@@ -6,7 +6,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Button, Card, Meta, SectionHeader, styles } from '../components/ui';
 import { useApp } from '../context/AppContext';
-import { getCourse, getRecording, recordings } from '../data/mockData';
+import { useData } from '../context/DataContext';
 import { RootStackParamList } from '../navigation/types';
 import { useI18n } from '../i18n';
 import { colors, radius, sectionColors, spacing } from '../theme';
@@ -20,6 +20,7 @@ const fmt = (s: number) => {
 };
 
 export default function PlayerScreen({ route, navigation }: Props) {
+  const { getCourse, getRecording, recordings } = useData();
   const rec = getRecording(route.params.recordingId)!;
   const app = useApp();
   const { t, tc, num, duration, date } = useI18n();
@@ -31,7 +32,7 @@ export default function PlayerScreen({ route, navigation }: Props) {
   const resumed = useRef(false);
   const accessible = app.enrolledCourses.includes(rec.courseId) || (!!rec.batchId && app.enrolledBatches.includes(rec.batchId));
 
-  const player = useVideoPlayer(rec.videoUrl, (p) => {
+  const player = useVideoPlayer(rec.videoUrl ?? null, (p) => {
     p.timeUpdateEventInterval = 5;
   });
   const { status } = useEvent(player, 'statusChange', { status: player.status });

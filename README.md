@@ -6,7 +6,7 @@ A mobile teaching portal built with **Expo SDK 58 · React Native 0.88 · React 
 
 | Section | What it does |
 |---|---|
-| **Student login** | Sign up and sign in with **email ID** + password (email is case-insensitive), optional mobile number and class, show/hide password, Bengali & English, profile page (edit name/mobile/class), sign out from the menu or profile. Each student has their own enrollments, purchases and progress. Demo student: `student@demo.com` / `student123` |
+| **Student login** | Sign up and sign in with **email ID** + password (email is case-insensitive), optional mobile number and class, show/hide password, Bengali & English, profile page (edit name/mobile/class), sign out from the menu or profile. Each student has their own enrollments, purchases and progress. Demo student (development builds, created with `npm run seed -- --demo` in the backend): `student@demo.com` / `student123` |
 | **Home** | Dashboard: enrolled counts, upcoming/live classes for your batches, "continue watching" |
 | **Courses** | Browse & search courses, filter by subject, syllabus, price, buy or enroll free, "My Learning" |
 | **Batches** | Batch list (schedule, timing, mode, seats left, ongoing/starting soon), join batch, class timetable |
@@ -14,9 +14,11 @@ A mobile teaching portal built with **Expo SDK 58 · React Native 0.88 · React 
 | **Online classes** | Upcoming/Completed, grouped by day, live countdown, "LIVE NOW" status, join via Zoom/Meet link (unlocks 10 min before start), reminders, attendance mark |
 | **Recordings** | Lectures unlocked by course/batch enrollment, subject filter, search, bookmarks, video player (expo-video) with ±10s, 0.75×–2× speed, picture-in-picture, auto-resume from last position, watch progress, timestamped notes, "Up next" |
 
-State (enrollments, purchases, bookmarks, watch progress, reminders) is saved on-device with AsyncStorage.
+Courses, batches, documents, live classes, recordings, student accounts, enrollments and purchases come from the **Sikkhabroti backend** (`../sikkhabroti_backend`, MongoDB). Bookmarks, watch progress and class reminders are saved on the device with AsyncStorage.
 
 ## Run
+
+Start the backend first (`npm run dev` in `../sikkhabroti_backend`, port 4000). In development the app finds it on the same computer that runs Expo, so Expo Go on a phone on the same Wi-Fi works too (allow port 4000 through the Windows firewall). To use another server, set `EXPO_PUBLIC_API_URL` in `.env`, e.g. `EXPO_PUBLIC_API_URL=https://api.example.com`.
 
 ```bash
 npm install
@@ -34,16 +36,16 @@ src/
   screens/      Home, Courses, CourseDetail, BatchDetail, LiveClasses, LiveRoom,
                 Recordings, Player, Documents, DocumentDetail, Checkout
   components/   shared UI (Card, Button, Badge, Segmented, Chips, SearchBar…)
-  context/      AppContext – persisted app state
-  data/         types.ts + mockData.ts (replace with your API)
+  api/          client.ts – backend address and fetch helper
+  context/      AuthContext (accounts), DataContext (catalogue from the API), AppContext (enrollments + on-device state)
+  data/         types.ts, classStatus.ts
 ```
 
 ## Going to production
 
-- **Student accounts are stored on the phone only** (`src/context/AuthContext.tsx`, passwords as salted SHA-256 hashes). A student who signs up on one phone can't sign in on another, and "Forgot password" only shows a message. Before release, connect `login` / `signup` / `updateProfile` to your server (e.g. Firebase Auth or your own API, with email verification and a real password reset) — the screens don't need to change — and remove the demo account.
-
-- Replace `src/data/mockData.ts` with API calls to your backend.
-- `CheckoutScreen` simulates payment — plug in Razorpay/Stripe and verify payments server-side.
+- "Forgot password" only shows a message: add email verification and a real password reset on the backend.
+- `CheckoutScreen` is a demo checkout: the backend enrolls without payment while `DEMO_CHECKOUT=true`. Plug in Razorpay, verify payments server-side, and turn `DEMO_CHECKOUT` off.
+- Paid content links (PDF URLs, meeting links, video links) are currently sent to everyone; the server should only reveal them to students who bought the item.
 - Add teacher/admin login and push notifications (`expo-notifications`) for class reminders.
 - Serve recordings via signed/HLS URLs to protect paid content.
 

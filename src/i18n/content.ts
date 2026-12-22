@@ -1,5 +1,5 @@
 /**
- * Bengali versions of the demo content in `data/mockData.ts` (course titles, teachers,
+ * Bengali versions of the starter content (course titles, teachers,
  * batches, classes, notes...). Keyed by the English text; anything missing is shown
  * in English. When real content comes from a server, it should carry its own Bengali.
  */

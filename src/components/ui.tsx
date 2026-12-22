@@ -165,7 +165,7 @@ export function Cover({
   rounded,
   children,
 }: {
-  uri: string;
+  uri?: string;
   height?: number;
   fallback?: string;
   shade?: boolean;
@@ -174,7 +174,8 @@ export function Cover({
 }) {
   return (
     <ImageBackground
-      source={{ uri }}
+      // No photo yet: only the fallback colour shows.
+      source={uri ? { uri } : []}
       resizeMode="cover"
       style={[styles.cover, { height, backgroundColor: fallback }, rounded && { borderRadius: radius.md }]}
       imageStyle={rounded ? { borderRadius: radius.md } : undefined}
@@ -194,7 +195,7 @@ export function VideoThumb({
   height = 190,
   small,
 }: {
-  uri: string;
+  uri?: string;
   fallback?: string;
   duration: string;
   locked?: boolean;

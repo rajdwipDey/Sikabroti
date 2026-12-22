@@ -4,15 +4,15 @@ import React, { useMemo, useState } from 'react';
 import { FlatList, Pressable, Text, View } from 'react-native';
 import { Card, Chips, Empty, Meta, ProgressBar, SearchBar, Segmented, styles, VideoThumb } from '../components/ui';
 import { useApp } from '../context/AppContext';
-import { courses, getCourse, recordings } from '../data/mockData';
+import { useData } from '../context/DataContext';
 import { useI18n } from '../i18n';
 import { colors, sectionColors, spacing } from '../theme';
-
-const SUBJECTS = ['All', ...Array.from(new Set(courses.map((c) => c.subject)))];
 
 export default function RecordingsScreen() {
   const nav = useNavigation();
   const app = useApp();
+  const { courses, getCourse, recordings } = useData();
+  const subjects = useMemo(() => ['All', ...Array.from(new Set(courses.map((c) => c.subject)))], [courses]);
   const { t, tc, duration, date } = useI18n();
   const [tab, setTab] = useState<'My recordings' | 'Bookmarked'>('My recordings');
   const [subject, setSubject] = useState('All');
@@ -30,7 +30,7 @@ export default function RecordingsScreen() {
         .filter((r) => `${r.title} ${r.chapter} ${tc(r.title)} ${tc(r.chapter)}`.toLowerCase().includes(query.toLowerCase()))
         .sort((a, b) => +new Date(b.recordedOn) - +new Date(a.recordedOn)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [tab, subject, query, app.bookmarks, app.enrolledCourses, app.enrolledBatches, tc],
+    [recordings, getCourse, tab, subject, query, app.bookmarks, app.enrolledCourses, app.enrolledBatches, tc],
   );
 
   return (
@@ -43,7 +43,7 @@ export default function RecordingsScreen() {
         <View>
           <Segmented options={['My recordings', 'Bookmarked']} labels={{ 'My recordings': t('segMyRecordings'), Bookmarked: t('segBookmarked') }} value={tab} onChange={setTab} />
           <SearchBar value={query} onChangeText={setQuery} placeholder={t('searchLectures')} />
-          <Chips options={SUBJECTS} value={subject} onChange={setSubject} />
+          <Chips options={subjects} value={subject} onChange={setSubject} />
         </View>
       }
       ListEmptyComponent={

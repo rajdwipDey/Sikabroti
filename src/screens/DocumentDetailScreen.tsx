@@ -4,8 +4,10 @@ import React from 'react';
 import { Linking, ScrollView, Text, View } from 'react-native';
 import { Badge, Button, Card, Cover, styles } from '../components/ui';
 import { useApp } from '../context/AppContext';
-import { documents } from '../data/mockData';
+import { useData } from '../context/DataContext';
 import { RootStackParamList } from '../navigation/types';
+import { useAuthErrorText } from './auth/AuthForm';
+import { notify } from '../utils/notify';
 import { useI18n } from '../i18n';
 import { colors, spacing } from '../theme';
 import { docIcon } from './DocumentsScreen';
@@ -13,13 +15,19 @@ import { docIcon } from './DocumentsScreen';
 type Props = NativeStackScreenProps<RootStackParamList, 'DocumentDetail'>;
 
 export default function DocumentDetailScreen({ route, navigation }: Props) {
-  const doc = documents.find((d) => d.id === route.params.docId);
+  const { getDocument } = useData();
+  const doc = getDocument(route.params.docId);
   const app = useApp();
   const { t, tc, num, price } = useI18n();
+  const errorText = useAuthErrorText();
   if (!doc) return null;
   const owned = app.purchasedDocs.includes(doc.id);
 
-  const buy = () => (doc.price === 0 ? app.purchaseDoc(doc.id) : navigation.navigate('Checkout', { kind: 'document', id: doc.id }));
+  const buy = async () => {
+    if (doc.price > 0) return navigation.navigate('Checkout', { kind: 'document', id: doc.id });
+    const res = await app.purchaseDoc(doc.id);
+    if (!res.ok) notify(t('enrollFailed'), errorText(res.error));
+  };
 
   const facts: [string, string][] = [
     [t('rowType'), tc(doc.type)],

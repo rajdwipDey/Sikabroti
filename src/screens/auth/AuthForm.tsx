@@ -15,6 +15,10 @@ export const authErrorKey: Record<AuthError, StringKey> = {
   nameRequired: 'errNameRequired',
   phoneInvalid: 'errPhoneInvalid',
   wrongCredentials: 'errWrongCredentials',
+  network: 'errNetwork',
+  server: 'errServer',
+  batchFull: 'errBatchFull',
+  paymentRequired: 'errPaymentRequired',
 };
 /** Translated message for an auth error (fills in the minimum password length). */
 export const useAuthErrorText = () => {

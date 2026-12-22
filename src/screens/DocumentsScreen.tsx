@@ -4,7 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { FlatList, Text, View } from 'react-native';
 import { Badge, Card, Chips, Cover, Empty, Meta, SearchBar, Segmented, styles } from '../components/ui';
 import { useApp } from '../context/AppContext';
-import { documents } from '../data/mockData';
+import { useData } from '../context/DataContext';
 import { DocumentItem } from '../data/types';
 import { useI18n } from '../i18n';
 import { colors, spacing } from '../theme';
@@ -21,6 +21,7 @@ export const docIcon: Record<DocumentItem['type'], keyof typeof Ionicons.glyphMa
 export default function DocumentsScreen() {
   const nav = useNavigation();
   const app = useApp();
+  const { documents } = useData();
   const { t, tc, price } = useI18n();
   const [tab, setTab] = useState<'Store' | 'My Library'>('Store');
   const [type, setType] = useState('All');
@@ -34,7 +35,7 @@ export default function DocumentsScreen() {
           (type === 'All' || d.type === type) &&
           `${d.title} ${d.subject} ${tc(d.title)} ${tc(d.subject)}`.toLowerCase().includes(query.toLowerCase()),
       ),
-    [tab, type, query, app.purchasedDocs, tc],
+    [documents, tab, type, query, app.purchasedDocs, tc],
   );
 
   return (

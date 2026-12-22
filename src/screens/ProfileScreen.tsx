@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { Alert, Platform, ScrollView, Text, View } from 'react-native';
 import { Button, Card, styles } from '../components/ui';
-import { isDemoStudent, useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
 import { useI18n } from '../i18n';
 import { colors, palette, spacing } from '../theme';
@@ -70,7 +70,7 @@ export default function ProfileScreen() {
     ['mail-outline', t('email'), student.email],
     ['call-outline', t('mobileNumber'), student.phone ? `+91 ${num(student.phone)}` : undefined],
     ['ribbon-outline', t('studentClass'), student.className],
-    ['id-card-outline', t('studentId'), isDemoStudent(student.id) ? 'DEMO' : student.id.slice(0, 8).toUpperCase()],
+    ['id-card-outline', t('studentId'), student.id.slice(-8).toUpperCase()],
     ['calendar-outline', t('memberSince'), date(new Date(student.createdAt).toISOString(), 'dayMonthYear')],
   ];
 

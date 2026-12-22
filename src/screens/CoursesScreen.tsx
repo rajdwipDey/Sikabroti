@@ -4,14 +4,12 @@ import React, { useMemo, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { Badge, Card, Chips, Cover, Empty, Meta, PhotoTag, ProgressBar, SearchBar, Segmented, styles } from '../components/ui';
 import { useApp } from '../context/AppContext';
-import { batches, courses, getCourse } from '../data/mockData';
+import { useData } from '../context/DataContext';
 import { Batch, Course } from '../data/types';
 import { CoursesSegment, TabParamList } from '../navigation/types';
 import { useI18n } from '../i18n';
 import { colors, sectionColors, spacing } from '../theme';
 import { useNow } from '../utils/useNow';
-
-const SUBJECTS = ['All', ...Array.from(new Set(courses.map((c) => c.subject)))];
 
 export default function CoursesScreen() {
   const route = useRoute<RouteProp<TabParamList, 'Courses'>>();
@@ -26,6 +24,8 @@ export default function CoursesScreen() {
   const [query, setQuery] = useState('');
   const [subject, setSubject] = useState('All');
   const app = useApp();
+  const { batches, courses, getCourse } = useData();
+  const subjects = useMemo(() => ['All', ...Array.from(new Set(courses.map((c) => c.subject)))], [courses]);
   const { t, tc } = useI18n();
   const navigation = useNavigation<BottomTabNavigationProp<TabParamList, 'Courses'>>();
 
@@ -43,7 +43,7 @@ export default function CoursesScreen() {
           (tab !== 'My Learning' || app.enrolledCourses.includes(c.id)) &&
           `${c.title} ${c.instructor} ${tc(c.title)} ${tc(c.instructor)}`.toLowerCase().includes(query.toLowerCase()),
       ),
-    [query, subject, tab, app.enrolledCourses, tc],
+    [courses, query, subject, tab, app.enrolledCourses, tc],
   );
   const filteredBatches = useMemo(
     () =>
@@ -51,7 +51,7 @@ export default function CoursesScreen() {
         const c = getCourse(b.courseId);
         return (subject === 'All' || c?.subject === subject) && `${b.name} ${tc(b.name)}`.toLowerCase().includes(query.toLowerCase());
       }),
-    [query, subject, tc],
+    [batches, getCourse, query, subject, tc],
   );
 
   const header = (
@@ -63,7 +63,7 @@ export default function CoursesScreen() {
         onChange={chooseTab}
       />
       <SearchBar value={query} onChangeText={setQuery} placeholder={tab === 'Batches' ? t('searchBatches') : t('searchCourses')} />
-      <Chips options={SUBJECTS} value={subject} onChange={setSubject} />
+      <Chips options={subjects} value={subject} onChange={setSubject} />
     </View>
   );
 
@@ -127,6 +127,7 @@ export function BatchCard({ batch, enrolled }: { batch: Batch; enrolled: boolean
   const nav = useNavigation();
   const now = useNow();
   const { t, tc, price } = useI18n();
+  const { getCourse } = useData();
   const course = getCourse(batch.courseId);
   const full = batch.enrolled >= batch.seats;
   const started = new Date(batch.startDate).getTime() < now;

@@ -5,7 +5,8 @@ import { NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, StyleSh
 import { Badge, Button, Card, Cover, Meta, PhotoTag, ProgressBar, SectionHeader, styles, VideoThumb } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
-import { batches, classStatus, courses, documents, getBatch, getCourse, liveClasses, recordings } from '../data/mockData';
+import { useData } from '../context/DataContext';
+import { classStatus } from '../data/classStatus';
 import { useI18n } from '../i18n';
 import { StringKey } from '../i18n/strings';
 import { CoursesSegment, TabParamList } from '../navigation/types';
@@ -28,6 +29,7 @@ export default function HomeScreen() {
   const now = useNow();
   const { t, tc, price, duration, date } = useI18n();
   const { student } = useAuth();
+  const { batches, courses, documents, getBatch, getCourse, liveClasses, recordings } = useData();
 
   const openSection = (screen: keyof TabParamList, segment?: CoursesSegment) =>
     screen === 'Courses' ? nav.navigate('Tabs', { screen, params: { segment } }) : nav.navigate('Tabs', { screen });

@@ -81,21 +81,23 @@ export default function LoginScreen({ navigation }: Props) {
         </Pressable>
       </View>
 
-      {/* Demo account, so the app can be tried without registering. Remove once real accounts exist. */}
-      <View style={{ marginTop: spacing.xl, paddingTop: spacing.lg, borderTopWidth: 1, borderColor: colors.border, alignItems: 'center' }}>
-        <Text style={[s.muted, { fontSize: 13 }]}>{t('demoLoginHint', { email: DEMO_STUDENT.email, password: DEMO_STUDENT.password })}</Text>
-        <Pressable
-          onPress={() => {
-            setEmail(DEMO_STUDENT.email);
-            setPassword(DEMO_STUDENT.password);
-            submit(DEMO_STUDENT.email, DEMO_STUDENT.password);
-          }}
-          hitSlop={8}
-          style={{ marginTop: 6 }}
-        >
-          <Text style={s.link}>{t('useDemo')}</Text>
-        </Pressable>
-      </View>
+      {/* Demo account (seeded with: npm run seed -- --demo), only in development builds. */}
+      {__DEV__ && (
+        <View style={{ marginTop: spacing.xl, paddingTop: spacing.lg, borderTopWidth: 1, borderColor: colors.border, alignItems: 'center' }}>
+          <Text style={[s.muted, { fontSize: 13 }]}>{t('demoLoginHint', { email: DEMO_STUDENT.email, password: DEMO_STUDENT.password })}</Text>
+          <Pressable
+            onPress={() => {
+              setEmail(DEMO_STUDENT.email);
+              setPassword(DEMO_STUDENT.password);
+              submit(DEMO_STUDENT.email, DEMO_STUDENT.password);
+            }}
+            hitSlop={8}
+            style={{ marginTop: 6 }}
+          >
+            <Text style={s.link}>{t('useDemo')}</Text>
+          </Pressable>
+        </View>
+      )}
     </AuthLayout>
   );
 }

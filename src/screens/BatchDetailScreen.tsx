@@ -1,30 +1,35 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { Badge, Button, Card, Meta, ProgressBar, SectionHeader, styles } from '../components/ui';
 import { useApp } from '../context/AppContext';
-import { classStatus, getBatch, getCourse, liveClasses } from '../data/mockData';
+import { useData } from '../context/DataContext';
+import { classStatus } from '../data/classStatus';
 import { RootStackParamList } from '../navigation/types';
+import { useAuthErrorText } from './auth/AuthForm';
+import { notify } from '../utils/notify';
 import { useI18n } from '../i18n';
 import { colors, sectionColors, spacing } from '../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'BatchDetail'>;
 
 export default function BatchDetailScreen({ route, navigation }: Props) {
+  const { getBatch, getCourse, liveClasses } = useData();
   const batch = getBatch(route.params.batchId);
   const app = useApp();
   const { t, tc, price, date } = useI18n();
+  const errorText = useAuthErrorText();
   if (!batch) return null;
   const course = getCourse(batch.courseId)!;
   const enrolled = app.enrolledBatches.includes(batch.id);
   const full = batch.enrolled >= batch.seats;
   const classes = liveClasses.filter((c) => c.batchId === batch.id).sort((a, b) => +new Date(a.start) - +new Date(b.start));
 
-  const join = () => {
-    if (batch.fee === 0) {
-      app.enrollBatch(batch.id, batch.courseId);
-      Alert.alert(t('enrolledTitle'), t('enrolledBody', { name: tc(batch.name) }));
-    } else navigation.navigate('Checkout', { kind: 'batch', id: batch.id });
+  const join = async () => {
+    if (batch.fee > 0) return navigation.navigate('Checkout', { kind: 'batch', id: batch.id });
+    const res = await app.enrollBatch(batch.id);
+    if (res.ok) notify(t('enrolledTitle'), t('enrolledBody', { name: tc(batch.name) }));
+    else notify(t('enrollFailed'), errorText(res.error));
   };
 
   const rows: [string, string][] = [
