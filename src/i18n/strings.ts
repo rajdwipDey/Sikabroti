@@ -219,7 +219,14 @@ export const en = {
   gst: 'GST (18%)',
   total: 'Total',
   pay: 'Pay {amount}',
-  demoCheckout: 'Demo checkout – no real payment is taken.',
+  securedByRazorpay: 'Secure payment by Razorpay · UPI, cards, net banking',
+  paymentCancelled: 'Payment cancelled. You have not been charged.',
+  paymentFailed: 'Payment failed. If money was deducted, it will be refunded automatically by your bank.',
+  confirmingPayment: 'Confirming your payment…',
+  paymentPendingTitle: 'Payment received – unlocking soon',
+  paymentPendingBody: 'We could not confirm it just now. It will be added to your account automatically within a few minutes.',
+  checkAgain: 'Check again',
+  alreadyOwned: 'You already have this.',
 
   // Student login & profile
   loginTitle: 'Student login',
@@ -486,7 +493,14 @@ export const bn: Record<StringKey, string> = {
   gst: 'জিএসটি (১৮%)',
   total: 'মোট',
   pay: '{amount} পেমেন্ট করুন',
-  demoCheckout: 'ডেমো পেমেন্ট – কোনো আসল টাকা কাটা হবে না।',
+  securedByRazorpay: 'Razorpay-এর মাধ্যমে নিরাপদ পেমেন্ট · UPI, কার্ড, নেট ব্যাংকিং',
+  paymentCancelled: 'পেমেন্ট বাতিল হয়েছে। কোনো টাকা কাটা হয়নি।',
+  paymentFailed: 'পেমেন্ট ব্যর্থ হয়েছে। টাকা কেটে থাকলে ব্যাংক নিজে থেকেই ফেরত দেবে।',
+  confirmingPayment: 'আপনার পেমেন্ট যাচাই করা হচ্ছে…',
+  paymentPendingTitle: 'পেমেন্ট পাওয়া গেছে – শীঘ্রই চালু হবে',
+  paymentPendingBody: 'এই মুহূর্তে যাচাই করা যায়নি। কয়েক মিনিটের মধ্যে নিজে থেকেই আপনার অ্যাকাউন্টে যোগ হয়ে যাবে।',
+  checkAgain: 'আবার দেখুন',
+  alreadyOwned: 'এটি আগে থেকেই আপনার আছে।',
 
   // Student login & profile
   loginTitle: 'ছাত্র-ছাত্রী লগইন',

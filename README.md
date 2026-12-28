@@ -10,7 +10,7 @@ A mobile teaching portal built with **Expo SDK 58 · React Native 0.88 · React 
 | **Home** | Dashboard: enrolled counts, upcoming/live classes for your batches, "continue watching" |
 | **Courses** | Browse & search courses, filter by subject, syllabus, price, buy or enroll free, "My Learning" |
 | **Batches** | Batch list (schedule, timing, mode, seats left, ongoing/starting soon), join batch, class timetable |
-| **Document purchase** | Store of notes, e-books, question banks, test series; checkout with coupons (`LEARN10`, `STUDENT20`), GST, payment method; "My Library" to open/download purchased PDFs |
+| **Document purchase** | Store of notes, e-books, question banks, test series; checkout with coupons (`LEARN10`, `STUDENT20`), GST and **Razorpay** (UPI, cards, net banking); "My Library" to open/download purchased PDFs |
 | **Online classes** | Upcoming/Completed, grouped by day, live countdown, "LIVE NOW" status, join via Zoom/Meet link (unlocks 10 min before start), reminders, attendance mark |
 | **Recordings** | Lectures unlocked by course/batch enrollment, subject filter, search, bookmarks, video player (expo-video) with ±10s, 0.75×–2× speed, picture-in-picture, auto-resume from last position, watch progress, timestamped notes, "Up next" |
 
@@ -44,7 +44,7 @@ src/
 ## Going to production
 
 - "Forgot password" only shows a message: add email verification and a real password reset on the backend.
-- `CheckoutScreen` is a demo checkout: the backend enrolls without payment while `DEMO_CHECKOUT=true`. Plug in Razorpay, verify payments server-side, and turn `DEMO_CHECKOUT` off.
+- Payments use Razorpay (`src/payments/`). The backend sets the price and creates the order; the app opens Razorpay Checkout (`react-native-razorpay` on phones, checkout.js on web) and sends the signed result to `/api/payments/verify`, which unlocks the item on the student's account. A Razorpay webhook unlocks it too if the app is closed right after paying. The app holds no Razorpay secret: the key ID comes from the server with each order. Setup (keys and webhook) is in the backend README under "Payments (Razorpay)". Razorpay's native SDK isn't in Expo Go: use a development or release build.
 - Paid content links (PDF URLs, meeting links, video links) are currently sent to everyone; the server should only reveal them to students who bought the item.
 - Add teacher/admin login and push notifications (`expo-notifications`) for class reminders.
 - Serve recordings via signed/HLS URLs to protect paid content.

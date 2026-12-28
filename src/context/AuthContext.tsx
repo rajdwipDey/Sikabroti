@@ -53,6 +53,8 @@ type Ctx = {
   updateProfile: (changes: Partial<Pick<Student, 'name' | 'phone' | 'className'>>) => Promise<AuthResult>;
   /** Enroll in a course/batch or get a document. Paid items need online payment (coming with Razorpay). */
   enroll: (kind: EnrollKind, id: string) => Promise<AuthResult>;
+  /** Updates the signed-in student from a user object the server returned (e.g. after a payment). */
+  applyUser: (user: unknown) => void;
   logout: () => void;
 };
 
@@ -202,13 +204,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const applyUser = useCallback((user: unknown) => setStudent(toStudent(user as ApiUser)), []);
+
   const logout = useCallback(() => {
     startSession(null, null).catch(() => {});
   }, [startSession]);
 
   const value = useMemo(
-    () => ({ ready, student, login, signup, updateProfile, enroll, logout }),
-    [ready, student, login, signup, updateProfile, enroll, logout],
+    () => ({ ready, student, login, signup, updateProfile, enroll, applyUser, logout }),
+    [ready, student, login, signup, updateProfile, enroll, applyUser, logout],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
