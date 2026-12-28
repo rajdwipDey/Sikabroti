@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthError, MIN_PASSWORD } from '../../context/AuthContext';
 import { StringKey } from '../../i18n/strings';
@@ -40,9 +40,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
           <View style={{ alignSelf: 'flex-end' }}>
             <HeaderActions />
           </View>
-          <View style={s.logo}>
-            <Ionicons name="school" size={34} color={colors.primary} />
-          </View>
+          <Image source={require('../../../assets/logo.png')} style={s.logo} accessibilityIgnoresInvertColors />
           <Text style={s.appName}>{t('appName')}</Text>
           <Text style={s.tagline}>{t('tagline')}</Text>
         </View>
@@ -124,15 +122,7 @@ export const s = StyleSheet.create({
     overflow: 'hidden',
   },
   bubble: { position: 'absolute', borderRadius: 999, opacity: 0.35 },
-  logo: {
-    width: 68,
-    height: 68,
-    borderRadius: 20,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: spacing.md,
-  },
+  logo: { width: 112, height: 112, marginTop: spacing.sm },
   appName: { color: '#fff', fontSize: 28, fontWeight: '800', marginTop: spacing.md },
   tagline: { color: 'rgba(255, 255, 255, 0.8)', marginTop: 4, fontSize: 14 },
   card: {

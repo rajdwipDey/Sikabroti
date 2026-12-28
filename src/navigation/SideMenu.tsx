@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import React, { useEffect, useState } from 'react';
-import { Animated, Modal, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Image, Modal, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../context/AuthContext';
@@ -63,8 +63,11 @@ export default function SideMenu({ state, descriptors, navigation, open, onClose
         ]}
       >
         <View style={styles.brand}>
-          <Text style={styles.brandName}>{t('appName')}</Text>
-          <Text style={styles.brandTagline}>{t('tagline')}</Text>
+          <Image source={require('../../assets/logo.png')} style={styles.brandLogo} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.brandName}>{t('appName')}</Text>
+            <Text style={styles.brandTagline}>{t('tagline')}</Text>
+          </View>
         </View>
 
         {student && (
@@ -211,12 +214,16 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   brand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.xl,
     marginBottom: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
   },
+  brandLogo: { width: 56, height: 56 },
   brandName: {
     fontSize: 24,
     fontWeight: '800',
