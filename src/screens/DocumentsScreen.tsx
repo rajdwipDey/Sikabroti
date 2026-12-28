@@ -5,6 +5,7 @@ import { FlatList, Text, View } from 'react-native';
 import { Badge, Card, Chips, Cover, Empty, Meta, SearchBar, Segmented, styles } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { useData } from '../context/DataContext';
+import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { DocumentItem } from '../data/types';
 import { useI18n } from '../i18n';
 import { colors, spacing } from '../theme';
@@ -19,6 +20,7 @@ export const docIcon: Record<DocumentItem['type'], keyof typeof Ionicons.glyphMa
 };
 
 export default function DocumentsScreen() {
+  const refreshControl = usePullToRefresh();
   const nav = useNavigation();
   const app = useApp();
   const { documents } = useData();
@@ -40,6 +42,7 @@ export default function DocumentsScreen() {
 
   return (
     <FlatList
+      refreshControl={refreshControl}
       style={styles.screen}
       contentContainerStyle={styles.content}
       data={data}

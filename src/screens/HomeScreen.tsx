@@ -6,6 +6,7 @@ import { Badge, Button, Card, Cover, Meta, PhotoTag, ProgressBar, SectionHeader,
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
+import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { classStatus } from '../data/classStatus';
 import { useI18n } from '../i18n';
 import { StringKey } from '../i18n/strings';
@@ -24,6 +25,7 @@ type Shortcut = {
 };
 
 export default function HomeScreen() {
+  const refreshControl = usePullToRefresh();
   const nav = useNavigation();
   const app = useApp();
   const now = useNow();
@@ -62,7 +64,7 @@ export default function HomeScreen() {
   ];
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} refreshControl={refreshControl}>
       <View style={home.hero}>
         {/* Soft decorative circles for a little color and depth. */}
         <View style={[home.bubble, { width: 160, height: 160, right: -40, top: -50, backgroundColor: palette.navy }]} />

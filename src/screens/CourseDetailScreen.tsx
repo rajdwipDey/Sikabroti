@@ -11,10 +11,12 @@ import { notify } from '../utils/notify';
 import { useI18n } from '../i18n';
 import { colors, sectionColors, spacing } from '../theme';
 import { BatchCard } from './CoursesScreen';
+import { usePullToRefresh } from '../hooks/usePullToRefresh';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CourseDetail'>;
 
 export default function CourseDetailScreen({ route, navigation }: Props) {
+  const refreshControl = usePullToRefresh();
   const { batches, getCourse, recordings } = useData();
   const course = getCourse(route.params.courseId);
   const app = useApp();
@@ -32,7 +34,7 @@ export default function CourseDetailScreen({ route, navigation }: Props) {
   };
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} refreshControl={refreshControl}>
       <View style={{ backgroundColor: course.color, borderRadius: 20, padding: spacing.xl }}>
         <Badge label={tc(course.subject).toUpperCase()} color="#fff" />
         <Text style={{ color: '#fff', fontSize: 22, fontWeight: '800', marginTop: 10 }}>{tc(course.title)}</Text>

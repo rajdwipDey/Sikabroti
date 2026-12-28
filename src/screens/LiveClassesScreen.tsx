@@ -5,6 +5,7 @@ import { Pressable, SectionList, Text, View } from 'react-native';
 import { Badge, Button, Card, Empty, Meta, Segmented, styles } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { useData } from '../context/DataContext';
+import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { ClassStatus, classStatus } from '../data/classStatus';
 import { LiveClass } from '../data/types';
 import { useI18n } from '../i18n';
@@ -19,6 +20,7 @@ const dayOffset = (iso: string) => {
 };
 
 export default function LiveClassesScreen() {
+  const refreshControl = usePullToRefresh();
   const app = useApp();
   const { liveClasses } = useData();
   const now = useNow();
@@ -45,6 +47,7 @@ export default function LiveClassesScreen() {
 
   return (
     <SectionList
+      refreshControl={refreshControl}
       style={styles.screen}
       contentContainerStyle={styles.content}
       sections={sections}

@@ -10,10 +10,12 @@ import { useAuthErrorText } from './auth/AuthForm';
 import { notify } from '../utils/notify';
 import { useI18n } from '../i18n';
 import { colors, sectionColors, spacing } from '../theme';
+import { usePullToRefresh } from '../hooks/usePullToRefresh';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'BatchDetail'>;
 
 export default function BatchDetailScreen({ route, navigation }: Props) {
+  const refreshControl = usePullToRefresh();
   const { getBatch, getCourse, liveClasses } = useData();
   const batch = getBatch(route.params.batchId);
   const app = useApp();
@@ -43,7 +45,7 @@ export default function BatchDetailScreen({ route, navigation }: Props) {
   ];
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} refreshControl={refreshControl}>
       <Card>
         <Badge label={tc(course.subject)} color={course.color} />
         <Text style={[styles.title, { fontSize: 20, marginTop: 8 }]}>{tc(batch.name)}</Text>

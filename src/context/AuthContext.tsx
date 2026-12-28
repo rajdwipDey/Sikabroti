@@ -55,6 +55,8 @@ type Ctx = {
   enroll: (kind: EnrollKind, id: string) => Promise<AuthResult>;
   /** Updates the signed-in student from a user object the server returned (e.g. after a payment). */
   applyUser: (user: unknown) => void;
+  /** Re-reads the student from the server (enrollments, purchases). Fails quietly when offline. */
+  reloadStudent: () => Promise<void>;
   logout: () => void;
 };
 
@@ -206,13 +208,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const applyUser = useCallback((user: unknown) => setStudent(toStudent(user as ApiUser)), []);
 
+  const reloadStudent = useCallback(async () => {
+    try {
+      setStudent(toStudent(await api<ApiUser>('/auth/me')));
+    } catch {
+      /* offline or signed out elsewhere: keep what we have */
+    }
+  }, []);
+
   const logout = useCallback(() => {
     startSession(null, null).catch(() => {});
   }, [startSession]);
 
   const value = useMemo(
-    () => ({ ready, student, login, signup, updateProfile, enroll, applyUser, logout }),
-    [ready, student, login, signup, updateProfile, enroll, applyUser, logout],
+    () => ({ ready, student, login, signup, updateProfile, enroll, applyUser, reloadStudent, logout }),
+    [ready, student, login, signup, updateProfile, enroll, applyUser, reloadStudent, logout],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

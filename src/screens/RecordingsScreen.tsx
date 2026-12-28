@@ -5,10 +5,12 @@ import { FlatList, Pressable, Text, View } from 'react-native';
 import { Card, Chips, Empty, Meta, ProgressBar, SearchBar, Segmented, styles, VideoThumb } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { useData } from '../context/DataContext';
+import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { useI18n } from '../i18n';
 import { colors, sectionColors, spacing } from '../theme';
 
 export default function RecordingsScreen() {
+  const refreshControl = usePullToRefresh();
   const nav = useNavigation();
   const app = useApp();
   const { courses, getCourse, recordings } = useData();
@@ -35,6 +37,7 @@ export default function RecordingsScreen() {
 
   return (
     <FlatList
+      refreshControl={refreshControl}
       style={styles.screen}
       contentContainerStyle={styles.content}
       data={data}

@@ -10,8 +10,10 @@ import { CoursesSegment, TabParamList } from '../navigation/types';
 import { useI18n } from '../i18n';
 import { colors, sectionColors, spacing } from '../theme';
 import { useNow } from '../utils/useNow';
+import { usePullToRefresh } from '../hooks/usePullToRefresh';
 
 export default function CoursesScreen() {
+  const refreshControl = usePullToRefresh();
   const route = useRoute<RouteProp<TabParamList, 'Courses'>>();
   const requested = route.params?.segment;
   const [tab, setTab] = useState<CoursesSegment>(requested ?? 'Courses');
@@ -70,6 +72,7 @@ export default function CoursesScreen() {
   if (tab === 'Batches') {
     return (
       <FlatList
+        refreshControl={refreshControl}
         style={styles.screen}
         contentContainerStyle={styles.content}
         data={filteredBatches}
@@ -83,6 +86,7 @@ export default function CoursesScreen() {
 
   return (
     <FlatList
+      refreshControl={refreshControl}
       style={styles.screen}
       contentContainerStyle={styles.content}
       data={filteredCourses}

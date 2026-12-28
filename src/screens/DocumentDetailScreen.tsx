@@ -11,10 +11,12 @@ import { notify } from '../utils/notify';
 import { useI18n } from '../i18n';
 import { colors, spacing } from '../theme';
 import { docIcon } from './DocumentsScreen';
+import { usePullToRefresh } from '../hooks/usePullToRefresh';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'DocumentDetail'>;
 
 export default function DocumentDetailScreen({ route, navigation }: Props) {
+  const refreshControl = usePullToRefresh();
   const { getDocument } = useData();
   const doc = getDocument(route.params.docId);
   const app = useApp();
@@ -39,7 +41,7 @@ export default function DocumentDetailScreen({ route, navigation }: Props) {
   ];
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} refreshControl={refreshControl}>
       <View style={{ alignItems: 'center', paddingVertical: spacing.xl }}>
         <View style={{ width: 140 }}>
           <Cover uri={doc.image} fallback={colors.primary} height={180} rounded shade>
