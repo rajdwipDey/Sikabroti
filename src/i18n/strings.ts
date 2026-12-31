@@ -4,7 +4,7 @@
  */
 export const en = {
   // App & navigation
-  appName: 'Shikshabrat',
+  appName: 'Sikkhabroti',
   tagline: 'Learn, attend, and revise',
   navHome: 'Home',
   navCourses: 'Courses & Batches',
@@ -266,7 +266,7 @@ export const en = {
   errWrongCredentials: 'Wrong email ID or password.',
   errNetwork: 'Can\'t reach the server. Check your internet connection and try again.',
   errServer: 'Something went wrong on the server. Please try again.',
-  serverUnreachable: 'Can\'t reach Shikshabrat',
+  serverUnreachable: 'Can\'t reach Sikkhabroti',
   serverUnreachableHelp: 'Check your internet connection and try again.',
   retry: 'Try again',
   enrollFailed: 'Could not complete this. Please try again.',

@@ -26,7 +26,7 @@ export const bnContent: Record<string, string> = {
   'Prof. Rohan Mehta': 'অধ্যাপক রোহন মেহতা',
   'Ms. Priya Nair': 'প্রিয়া নায়ার',
   'Mr. David Fernandes': 'ডেভিড ফার্নান্ডেজ',
-  'Shikshabrat Team': 'শিক্ষাব্রতী শিক্ষক দল',
+  'Sikkhabroti Team': 'শিক্ষাব্রতী শিক্ষক দল',
 
   // Courses
   'Complete Mathematics for Class 12': 'দ্বাদশ শ্রেণির সম্পূর্ণ গণিত',
