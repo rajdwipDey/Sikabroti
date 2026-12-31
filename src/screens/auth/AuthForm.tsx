@@ -4,9 +4,9 @@ import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, Te
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthError, MIN_PASSWORD } from '../../context/AuthContext';
 import { StringKey } from '../../i18n/strings';
-import { HeaderActions } from '../../navigation/SideMenu';
+import { HeaderActions } from '../../navigation/Header';
 import { useI18n } from '../../i18n';
-import { colors, palette, radius, spacing } from '../../theme';
+import { colors, palette, radius, spacing, themed } from '../../theme';
 
 export const authErrorKey: Record<AuthError, StringKey> = {
   emailInvalid: 'errEmailInvalid',
@@ -35,7 +35,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
       <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + spacing.xl }} keyboardShouldPersistTaps="handled">
         <View style={[s.hero, { paddingTop: insets.top + spacing.lg }]}>
           <View style={[s.bubble, { width: 180, height: 180, right: -50, top: -40, backgroundColor: palette.navy }]} />
-          <View style={[s.bubble, { width: 100, height: 100, left: -30, bottom: -50, backgroundColor: palette.maroon }]} />
+          <View style={[s.bubble, { width: 100, height: 100, left: -30, bottom: -50, backgroundColor: palette.gold }]} />
           {/* Language toggle only; the ☰ menu needs a signed-in student. */}
           <View style={{ alignSelf: 'flex-end' }}>
             <HeaderActions />
@@ -113,7 +113,7 @@ export function FormError({ text }: { text?: string }) {
   );
 }
 
-export const s = StyleSheet.create({
+export const s = themed(() => ({
   hero: {
     backgroundColor: colors.primary,
     paddingHorizontal: spacing.xl,
@@ -163,4 +163,4 @@ export const s = StyleSheet.create({
   link: { color: colors.primary, fontWeight: '700', fontSize: 14 },
   muted: { color: colors.muted, fontSize: 14 },
   switchRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: spacing.xl },
-});
+}));

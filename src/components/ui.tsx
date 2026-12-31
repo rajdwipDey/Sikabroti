@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { ImageBackground, Pressable, StyleSheet, Text, TextInput, View, ViewStyle } from 'react-native';
+import { ImageBackground, Pressable, ScrollView, StyleSheet, Text, TextInput, View, ViewStyle } from 'react-native';
 import { useI18n } from '../i18n';
-import { colors, radius, spacing } from '../theme';
+import { colors, radius, shadow, spacing, themed } from '../theme';
 
 export function Card({ children, style, onPress }: { children: React.ReactNode; style?: ViewStyle; onPress?: () => void }) {
   if (!onPress) return <View style={[styles.card, style]}>{children}</View>;
@@ -99,7 +99,7 @@ export function Segmented<T extends string>({
     <View style={styles.segment}>
       {options.map((o) => (
         <Pressable key={o} onPress={() => onChange(o)} style={[styles.segmentItem, value === o && styles.segmentActive]}>
-          <Text style={[styles.segmentText, value === o && { color: colors.primary }]}>{labels?.[o] ?? o}</Text>
+          <Text style={[styles.segmentText, value === o && { color: colors.text }]}>{labels?.[o] ?? o}</Text>
         </Pressable>
       ))}
     </View>
@@ -110,13 +110,13 @@ export function Segmented<T extends string>({
 export function Chips({ options, value, onChange }: { options: string[]; value: string; onChange: (v: string) => void }) {
   const { t, tc } = useI18n();
   return (
-    <View style={styles.chips}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsScroll} contentContainerStyle={styles.chips}>
       {options.map((o) => (
         <Pressable key={o} onPress={() => onChange(o)} style={[styles.chip, value === o && styles.chipActive]}>
-          <Text style={[styles.chipText, value === o && { color: '#fff' }]}>{o === 'All' ? t('all') : tc(o)}</Text>
+          <Text style={[styles.chipText, value === o && { color: colors.bg }]}>{o === 'All' ? t('all') : tc(o)}</Text>
         </Pressable>
       ))}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -225,7 +225,7 @@ export function VideoThumb({
 export function PhotoTag({ label, icon }: { label: string; icon?: keyof typeof Ionicons.glyphMap }) {
   return (
     <View style={styles.photoTag}>
-      {icon && <Ionicons name={icon} size={12} color={colors.text} style={{ marginRight: 4 }} />}
+      {icon && <Ionicons name={icon} size={12} color="#101828" style={{ marginRight: 4 }} />}
       <Text style={styles.photoTagText}>{label}</Text>
     </View>
   );
@@ -240,7 +240,7 @@ export function Empty({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; te
   );
 }
 
-export const styles = StyleSheet.create({
+export const styles = themed(() => ({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { padding: spacing.lg, paddingBottom: 40 },
   card: {
@@ -250,56 +250,51 @@ export const styles = StyleSheet.create({
     marginBottom: spacing.md,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    shadowColor: colors.text,
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
+    ...shadow(),
   },
   title: { fontSize: 16, fontWeight: '700', color: colors.text },
   subtitle: { fontSize: 13, color: colors.muted, marginTop: 2 },
   body: { fontSize: 14, color: colors.text, lineHeight: 21 },
   row: { flexDirection: 'row', alignItems: 'center' },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill, alignSelf: 'flex-start' },
+  badge: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: radius.pill, alignSelf: 'flex-start' },
   badgeText: { fontSize: 11, fontWeight: '700' },
   button: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 11,
-    paddingHorizontal: 16,
-    borderRadius: radius.md,
+    paddingVertical: 12,
+    paddingHorizontal: 18,
+    borderRadius: radius.pill,
     borderWidth: 1.5,
   },
   buttonText: { fontSize: 15, fontWeight: '700' },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: spacing.xl + spacing.sm, marginBottom: spacing.md },
-  sectionTitle: { fontSize: 18, fontWeight: '800', color: colors.text },
+  sectionTitle: { fontSize: 19, fontWeight: '800', color: colors.text, letterSpacing: -0.2 },
   sectionAction: { fontSize: 14, fontWeight: '600', color: colors.primary },
   sectionAccent: { width: 4, height: 20, borderRadius: 2, marginRight: spacing.sm },
   sectionActionPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill },
-  segment: { flexDirection: 'row', backgroundColor: colors.border, borderRadius: radius.md, padding: 3, marginBottom: spacing.md },
-  segmentItem: { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: radius.sm },
-  segmentActive: { backgroundColor: '#fff' },
+  segment: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
+  segmentItem: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: radius.md, backgroundColor: colors.cardAlt, borderWidth: 1, borderColor: colors.cardAlt },
+  segmentActive: { backgroundColor: colors.card, borderColor: colors.text },
   segmentText: { fontWeight: '700', color: colors.muted },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: spacing.md },
-  chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipsScroll: { marginHorizontal: -spacing.lg, marginBottom: spacing.md, flexGrow: 0 },
+  chips: { flexDirection: 'row', gap: 8, paddingHorizontal: spacing.lg },
+  chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: radius.pill, backgroundColor: colors.cardAlt },
+  chipActive: { backgroundColor: colors.text },
   chipText: { fontSize: 13, fontWeight: '600', color: colors.text },
   search: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff',
-    borderRadius: radius.md,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: colors.cardAlt,
+    borderRadius: radius.pill,
+    paddingHorizontal: 16,
     marginBottom: spacing.md,
   },
-  searchInput: { flex: 1, paddingVertical: 10, marginLeft: 8, fontSize: 15, color: colors.text },
+  searchInput: { flex: 1, paddingVertical: 12, marginLeft: 8, fontSize: 15, color: colors.text },
   meta: { flexDirection: 'row', alignItems: 'center', marginRight: 12, marginTop: 6 },
   metaText: { fontSize: 12, color: colors.muted, marginLeft: 4 },
-  progressTrack: { height: 6, backgroundColor: colors.border, borderRadius: 3, overflow: 'hidden', marginTop: 8 },
+  progressTrack: { height: 6, backgroundColor: colors.cardAlt, borderRadius: 3, overflow: 'hidden', marginTop: 8 },
   progressFill: { height: '100%', borderRadius: 3 },
   cover: { width: '100%', overflow: 'hidden', padding: spacing.sm, justifyContent: 'space-between' },
   coverShade: { backgroundColor: 'rgba(0, 0, 0, 0.25)' },
@@ -321,7 +316,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
-  photoTagText: { fontSize: 11, fontWeight: '700', color: colors.text },
+  photoTagText: { fontSize: 11, fontWeight: '700', color: '#101828' },
   empty: { alignItems: 'center', paddingVertical: 48 },
   emptyText: { color: colors.muted, marginTop: 8, fontSize: 14, textAlign: 'center' },
-});
+}));

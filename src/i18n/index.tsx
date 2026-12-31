@@ -4,8 +4,8 @@ import { bnContent } from './content';
 import { bn, en, StringKey } from './strings';
 
 export type Lang = 'bn' | 'en';
-/** Bengali is the default; the student's choice is remembered on the device. */
-const DEFAULT_LANG: Lang = 'bn';
+/** English is the default; the student's choice (বাংলা or English) is remembered on the device. */
+const DEFAULT_LANG: Lang = 'en';
 const STORAGE_KEY = 'sikabroti-lang';
 
 const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];

@@ -1,11 +1,11 @@
-import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, NavigationContainer, NavigationState } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import React, { useState } from 'react';
+import React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { AppProvider } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { DataProvider } from '../context/DataContext';
 import LoginScreen from '../screens/auth/LoginScreen';
 import SignupScreen from '../screens/auth/SignupScreen';
@@ -23,47 +23,42 @@ import PlayerScreen from '../screens/PlayerScreen';
 import RecordingsScreen from '../screens/RecordingsScreen';
 import { colors } from '../theme';
 import { useI18n } from '../i18n';
-import SideMenu, { HeaderActions } from './SideMenu';
+import { AppHeader } from './Header';
+import TabBar from './TabBar';
 import { AuthStackParamList, RootStackParamList, TabParamList } from './types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
 const Tab = createBottomTabNavigator<TabParamList>();
 
-const tabIcons: Record<keyof TabParamList, [keyof typeof Ionicons.glyphMap, keyof typeof Ionicons.glyphMap]> = {
-  Home: ['home', 'home-outline'],
-  Courses: ['school', 'school-outline'],
-  Live: ['radio', 'radio-outline'],
-  Recordings: ['play-circle', 'play-circle-outline'],
-  Documents: ['document-text', 'document-text-outline'],
-};
-
-/** Main sections, switched from the hamburger menu (it replaces the bottom tab bar). */
+/** Main sections, switched from the floating bottom bar (Live classes in the middle). */
 function Tabs() {
   const { t } = useI18n();
-  const [menuOpen, setMenuOpen] = useState(false);
   return (
     <Tab.Navigator
-      tabBar={(props) => <SideMenu {...props} open={menuOpen} onClose={() => setMenuOpen(false)} />}
+      tabBar={(props) => <TabBar {...props} />}
       screenOptions={({ route }) => ({
-        headerTitleStyle: { fontWeight: '800' },
-        headerTitleAlign: 'left',
-        headerRight: () => <HeaderActions onMenu={() => setMenuOpen(true)} />,
-        tabBarIcon: ({ focused, color, size }) => (
-          <Ionicons name={tabIcons[route.name][focused ? 0 : 1]} size={size} color={color} />
-        ),
+        header: ({ options }) => <AppHeader title={String(options.title ?? route.name)} home={route.name === 'Home'} />,
+        sceneStyle: { backgroundColor: colors.bg },
       })}
     >
-      <Tab.Screen name="Home" component={HomeScreen} options={{ title: t('appName'), tabBarLabel: t('navHome') }} />
+      <Tab.Screen name="Home" component={HomeScreen} options={{ title: t('appName') }} />
       <Tab.Screen name="Courses" component={CoursesScreen} options={{ title: t('navCourses') }} />
-      <Tab.Screen name="Live" component={LiveClassesScreen} options={{ title: t('titleLive'), tabBarLabel: t('navLive') }} />
+      <Tab.Screen name="Live" component={LiveClassesScreen} options={{ title: t('titleLive') }} />
       <Tab.Screen name="Recordings" component={RecordingsScreen} options={{ title: t('navRecordings') }} />
       <Tab.Screen name="Documents" component={DocumentsScreen} options={{ title: t('navDocuments') }} />
     </Tab.Navigator>
   );
 }
 
-const theme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, primary: colors.primary, background: colors.bg } };
+/** React Navigation's colours, from the active theme. */
+const navTheme = (dark: boolean) => {
+  const base = dark ? DarkTheme : DefaultTheme;
+  return {
+    ...base,
+    colors: { ...base.colors, primary: colors.primary, background: colors.bg, card: colors.bg, text: colors.text, border: colors.border, notification: colors.danger },
+  };
+};
 
 /** Login and sign-up, shown until a student is signed in. */
 function AuthScreens() {
@@ -78,7 +73,16 @@ function AuthScreens() {
 function StudentScreens() {
   const { t } = useI18n();
   return (
-    <Stack.Navigator screenOptions={{ headerBackButtonDisplayMode: 'minimal', headerTitleStyle: { fontWeight: '700' } }}>
+    <Stack.Navigator
+      screenOptions={{
+        headerBackButtonDisplayMode: 'minimal',
+        headerTitleStyle: { fontWeight: '700', color: colors.text },
+        headerTintColor: colors.text,
+        headerStyle: { backgroundColor: colors.bg },
+        headerShadowVisible: false,
+        contentStyle: { backgroundColor: colors.bg },
+      }}
+    >
       <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
       <Stack.Screen name="CourseDetail" component={CourseDetailScreen} options={{ title: t('titleCourse') }} />
       <Stack.Screen name="BatchDetail" component={BatchDetailScreen} options={{ title: t('titleBatch') }} />
@@ -91,8 +95,18 @@ function StudentScreens() {
   );
 }
 
+/**
+ * A theme switch redraws the screens from scratch (new colours everywhere). The last navigation
+ * state is kept here so the student stays on the same screen when that happens.
+ */
+const savedNav: { who: string; state: NavigationState | undefined } = { who: '', state: undefined };
+
 export default function RootNavigator() {
   const { ready, student } = useAuth();
+  const { mode } = useTheme();
+  const who = student?.id ?? 'signed-out';
+  if (savedNav.who !== who) Object.assign(savedNav, { who, state: undefined });
+
   if (!ready) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg }}>
@@ -100,18 +114,22 @@ export default function RootNavigator() {
       </View>
     );
   }
-  return (
-    <NavigationContainer theme={theme}>
-      {student ? (
-        // Fresh data and app state per student, so each one sees only their own enrollments and progress.
-        <DataProvider key={student.id}>
-          <AppProvider studentId={student.id}>
-            <StudentScreens />
-          </AppProvider>
-        </DataProvider>
-      ) : (
-        <AuthScreens />
-      )}
+  const navigation = (children: React.ReactNode) => (
+    <NavigationContainer
+      key={`${who}-${mode}`}
+      theme={navTheme(mode === 'dark')}
+      initialState={savedNav.state}
+      onStateChange={(state) => (savedNav.state = state)}
+    >
+      {children}
     </NavigationContainer>
+  );
+  if (!student) return navigation(<AuthScreens />);
+  return (
+    // Fresh data and app state per student, so each one sees only their own enrollments and progress.
+    // They sit outside the navigation, so a theme switch doesn't reload them.
+    <DataProvider key={student.id}>
+      <AppProvider studentId={student.id}>{navigation(<StudentScreens />)}</AppProvider>
+    </DataProvider>
   );
 }

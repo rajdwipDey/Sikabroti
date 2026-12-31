@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import React, { useState } from 'react';
-import { NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Image, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Badge, Button, Card, Cover, Meta, PhotoTag, ProgressBar, SectionHeader, styles, VideoThumb } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
@@ -11,9 +12,10 @@ import { classStatus } from '../data/classStatus';
 import { useI18n } from '../i18n';
 import { StringKey } from '../i18n/strings';
 import { CoursesSegment, TabParamList } from '../navigation/types';
-import { colors, palette, radius, sectionColors, spacing } from '../theme';
+import { Course } from '../data/types';
+import { colors, palette, radius, sectionColors, shadow, spacing, themed } from '../theme';
 import { useNow } from '../utils/useNow';
-import { BatchCard, CourseCard } from './CoursesScreen';
+import { BatchCard } from './CoursesScreen';
 
 type Shortcut = {
   label: StringKey;
@@ -53,6 +55,10 @@ export default function HomeScreen() {
       +new Date(b.recordedOn) - +new Date(a.recordedOn),
   );
   const upcomingCount = liveClasses.filter((c) => classStatus(c, now) !== 'completed').length;
+  const hour = new Date(now).getHours();
+  const firstName = student?.name.split(' ')[0] ?? '';
+  const greeting = t(hour < 12 ? 'goodMorning' : hour < 17 ? 'goodAfternoon' : 'goodEvening', { name: firstName });
+  const latestCourses = [...courses].reverse().slice(0, 4);
 
   const shortcuts: Shortcut[] = [
     { label: 'tileCourses', count: t('countAvailable', { n: courses.length }), icon: 'school', color: sectionColors.courses, screen: 'Courses', segment: 'Courses' },
@@ -65,20 +71,32 @@ export default function HomeScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} refreshControl={refreshControl}>
-      <View style={home.hero}>
-        {/* Soft decorative circles for a little color and depth. */}
-        <View style={[home.bubble, { width: 160, height: 160, right: -40, top: -50, backgroundColor: palette.navy }]} />
-        <View style={[home.bubble, { width: 90, height: 90, right: 70, bottom: -40, backgroundColor: palette.maroon }]} />
-        <Text style={{ color: 'rgba(255, 255, 255, 0.75)', fontSize: 14 }}>{student ? t('hello', { name: student.name.split(' ')[0] }) : t('welcome')}</Text>
-        <Text style={{ color: '#fff', fontSize: 24, fontWeight: '800', marginTop: 4 }}>{t('keepLearning')}</Text>
-        <Text style={{ color: 'rgba(255, 255, 255, 0.85)', marginTop: 6 }}>
+      <LinearGradient colors={[colors.heroStart, colors.heroEnd]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={home.hero}>
+        <View style={[home.bubble, { width: 170, height: 170, right: -50, top: -60 }]} />
+        <View style={[home.bubble, { width: 90, height: 90, right: 90, bottom: -45 }]} />
+        <View style={styles.row}>
+          <View style={{ flex: 1, paddingRight: spacing.sm }}>
+            <Text style={home.heroGreeting}>{greeting}</Text>
+            <Text style={home.heroLine}>{t('heroLine')}</Text>
+          </View>
+          <Image source={require('../../assets/logo.png')} style={home.heroLogo} />
+        </View>
+        <Text style={home.heroNote}>
           {myClasses.length === 1
             ? t('classesScheduledOne')
             : myClasses.length
               ? t('classesScheduled', { n: myClasses.length })
               : t('noClassesScheduled')}
         </Text>
-      </View>
+        <Pressable
+          onPress={() => openSection('Courses', myCourses.length ? 'My Learning' : 'Courses')}
+          accessibilityRole="button"
+          style={({ pressed }) => [home.heroButton, pressed && { opacity: 0.85 }]}
+        >
+          <Ionicons name="play" size={16} color="#1A1300" />
+          <Text style={home.heroButtonText}>{myCourses.length ? t('continueLearning') : t('browseCourses')}</Text>
+        </Pressable>
+      </LinearGradient>
 
       <SectionHeader title={t('sectionLive')} action={t('seeAll')} accent={sectionColors.live} onAction={() => openSection('Live')} />
       <Carousel accent={sectionColors.live}>
@@ -107,14 +125,44 @@ export default function HomeScreen() {
         </Card>
       )}
 
-      <SectionHeader title={t('sectionPopular')} action={t('seeAll')} accent={sectionColors.courses} onAction={() => openSection('Courses', 'Courses')} />
-      <Carousel accent={sectionColors.courses}>
-        {popularCourses.slice(0, 4).map((c) => (
-          <View key={c.id}>
-            <CourseCard course={c} enrolled={app.enrolledCourses.includes(c.id)} />
-          </View>
+      {/* Every section of the app, one tap away. */}
+      <SectionHeader title={t('explore')} />
+      <View style={home.grid}>
+        {shortcuts.map((sc) => (
+          <Pressable
+            key={sc.label}
+            onPress={() => openSection(sc.screen, sc.segment)}
+            accessibilityRole="button"
+            accessibilityLabel={`${t(sc.label)}, ${sc.count}`}
+            style={({ pressed }) => [home.tile, pressed && { opacity: 0.7 }]}
+          >
+            <View style={[home.tileIcon, { backgroundColor: `${sc.color}1F` }]}>
+              <Ionicons name={sc.icon} size={20} color={sc.color} />
+            </View>
+            <View style={{ flex: 1, marginLeft: spacing.sm }}>
+              <Text style={home.tileLabel} numberOfLines={1}>{t(sc.label)}</Text>
+              <Text style={home.tileCount} numberOfLines={1}>{sc.count}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={colors.muted} />
+          </Pressable>
         ))}
-      </Carousel>
+      </View>
+      <Pressable onPress={() => openSection('Courses', 'Courses')} accessibilityRole="button" style={({ pressed }) => [home.seeAll, pressed && { opacity: 0.7 }]}>
+        <Text style={home.seeAllText}>{t('seeAllCourses')}</Text>
+        <Ionicons name="chevron-forward" size={16} color={colors.primary} />
+      </Pressable>
+
+      <SectionHeader title={t('sectionPopular')} action={t('seeAll')} accent={sectionColors.courses} onAction={() => openSection('Courses', 'Courses')} />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={home.rail} contentContainerStyle={home.railContent}>
+        {popularCourses.slice(0, 6).map((c) => (
+          <CompactCourseCard key={c.id} course={c} enrolled={app.enrolledCourses.includes(c.id)} />
+        ))}
+      </ScrollView>
+
+      <SectionHeader title={t('sectionLatest')} action={t('seeAll')} onAction={() => openSection('Courses', 'Courses')} />
+      {latestCourses.map((c) => (
+        <CourseRow key={c.id} course={c} enrolled={app.enrolledCourses.includes(c.id)} />
+      ))}
 
       <SectionHeader title={t('sectionBatches')} action={t('seeAll')} accent={sectionColors.batches} onAction={() => openSection('Courses', 'Batches')} />
       <Carousel accent={sectionColors.batches}>
@@ -214,26 +262,65 @@ export default function HomeScreen() {
         </>
       )}
 
-      {/* Every section of the app, one tap away. */}
-      <SectionHeader title={t('explore')} />
-      <View style={home.grid}>
-        {shortcuts.map((s) => (
-          <Pressable
-            key={s.label}
-            onPress={() => openSection(s.screen, s.segment)}
-            accessibilityRole="button"
-            accessibilityLabel={`${t(s.label)}, ${s.count}`}
-            style={({ pressed }) => [home.tile, { backgroundColor: `${s.color}0F`, borderColor: `${s.color}33` }, pressed && { opacity: 0.7 }]}
-          >
-            <View style={[home.tileIcon, { backgroundColor: `${s.color}1F` }]}>
-              <Ionicons name={s.icon} size={24} color={s.color} />
-            </View>
-            <Text style={home.tileLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{t(s.label)}</Text>
-            <Text style={home.tileCount} numberOfLines={1}>{s.count}</Text>
-          </Pressable>
-        ))}
-      </View>
     </ScrollView>
+  );
+}
+
+/** Small course card for the horizontal "Popular" rail. */
+function CompactCourseCard({ course, enrolled }: { course: Course; enrolled: boolean }) {
+  const nav = useNavigation();
+  const { t, tc, num, price } = useI18n();
+  return (
+    <Pressable onPress={() => nav.navigate('CourseDetail', { courseId: course.id })} style={({ pressed }) => [home.compact, pressed && { opacity: 0.85 }]}>
+      <Cover uri={course.image} fallback={course.color} height={120}>
+        <PhotoTag label={tc(course.subject)} />
+      </Cover>
+      <View style={{ padding: spacing.md }}>
+        <Text style={[styles.title, { fontSize: 15, minHeight: 40 }]} numberOfLines={2}>{tc(course.title)}</Text>
+        <View style={[styles.between, { marginTop: spacing.sm }]}>
+          <View style={styles.row}>
+            <Ionicons name="star" size={13} color={colors.gold} />
+            <Text style={home.rating}>{num(course.rating.toFixed(1))}</Text>
+            <Text style={home.dotSep}>·</Text>
+            <Text style={home.small}>{t('lessons', { n: course.lessons })}</Text>
+          </View>
+        </View>
+        <View style={[styles.between, { marginTop: spacing.sm }]}>
+          <Text style={home.price}>{price(course.price)}</Text>
+          {enrolled ? <Badge label={t('enrolled')} color={colors.success} /> : <Text style={[home.cta, { color: colors.primary }]}>{t('viewCourse')} ›</Text>}
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+/** One line per course: thumbnail, title, price badge and rating. */
+function CourseRow({ course, enrolled }: { course: Course; enrolled: boolean }) {
+  const nav = useNavigation();
+  const { t, tc, num, price } = useI18n();
+  return (
+    <Card onPress={() => nav.navigate('CourseDetail', { courseId: course.id })} style={{ padding: spacing.sm, marginBottom: spacing.sm }}>
+      <View style={styles.row}>
+        <View style={home.rowThumb}>
+          <Cover uri={course.image} fallback={course.color} height={70} rounded />
+        </View>
+        <View style={{ flex: 1, marginLeft: spacing.md }}>
+          <Text style={[styles.title, { fontSize: 15 }]} numberOfLines={2}>{tc(course.title)}</Text>
+          <Text style={home.small} numberOfLines={1}>{tc(course.instructor)} · {t('lessons', { n: course.lessons })}</Text>
+          <View style={[styles.row, { marginTop: 6, gap: spacing.sm }]}>
+            {enrolled ? (
+              <Badge label={t('enrolled')} color={colors.success} />
+            ) : (
+              <Badge label={course.price ? price(course.price) : t('free')} color={course.price ? colors.gold : colors.success} filled={!course.price} />
+            )}
+            <View style={styles.row}>
+              <Ionicons name="star" size={12} color={colors.gold} />
+              <Text style={home.rating}>{num(course.rating.toFixed(1))}</Text>
+            </View>
+          </View>
+        </View>
+      </View>
+    </Card>
   );
 }
 
@@ -283,30 +370,68 @@ function Carousel({ children, accent = colors.primary }: { children: React.React
   );
 }
 
-const home = StyleSheet.create({
-  hero: { backgroundColor: colors.primary, borderRadius: 20, padding: spacing.xl, overflow: 'hidden' },
-  bubble: { position: 'absolute', borderRadius: 999, opacity: 0.6 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  // 3 tiles per row (2 rows for the 6 sections): icon on top, name and count below.
-  tile: {
-    width: '31%',
-    flexGrow: 1,
+const home = themed(() => ({
+  hero: { borderRadius: radius.xl, padding: spacing.xl, overflow: 'hidden' },
+  bubble: { position: 'absolute', borderRadius: 999, backgroundColor: 'rgba(255, 255, 255, 0.08)' },
+  heroGreeting: { color: '#fff', fontSize: 23, fontWeight: '800', letterSpacing: -0.3 },
+  heroLine: { color: 'rgba(255, 255, 255, 0.85)', marginTop: 6, fontSize: 14, lineHeight: 20 },
+  heroLogo: { width: 76, height: 76 },
+  heroNote: { color: 'rgba(255, 255, 255, 0.75)', fontSize: 12, marginTop: spacing.md },
+  heroButton: {
+    flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    paddingHorizontal: spacing.xs,
-    paddingVertical: spacing.lg,
+    alignSelf: 'flex-start',
+    gap: 8,
+    backgroundColor: palette.gold,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
+    borderRadius: radius.pill,
+    marginTop: spacing.md,
   },
-  tileIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+  heroButtonText: { color: '#1A1300', fontSize: 15, fontWeight: '800' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  // Two tiles per row: icon, name and count, chevron.
+  tile: {
+    width: '48%',
+    flexGrow: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    ...shadow(),
+  },
+  tileIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  tileLabel: { fontSize: 14, fontWeight: '700', color: colors.text },
+  tileCount: { fontSize: 12, color: colors.muted, marginTop: 2 },
+  seeAll: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.sm,
+    gap: 4,
+    marginTop: spacing.md,
+    paddingVertical: 13,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primaryLight,
   },
-  tileLabel: { fontSize: 14, fontWeight: '700', color: colors.text, textAlign: 'center' },
-  tileCount: { fontSize: 12, color: colors.muted, marginTop: 3, textAlign: 'center' },
+  seeAllText: { color: colors.primary, fontSize: 15, fontWeight: '700' },
+  rail: { marginHorizontal: -spacing.lg },
+  railContent: { paddingHorizontal: spacing.lg, gap: spacing.md, paddingBottom: 4 },
+  compact: {
+    width: 230,
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    overflow: 'hidden',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  rowThumb: { width: 108 },
+  rating: { fontSize: 12, fontWeight: '700', color: colors.text, marginLeft: 3 },
+  dotSep: { color: colors.muted, marginHorizontal: 5 },
+  small: { fontSize: 12, color: colors.muted, marginTop: 2 },
   carousel: { marginHorizontal: -spacing.lg },
   carouselContent: { paddingHorizontal: spacing.lg, gap: spacing.md },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: spacing.xs },
@@ -326,4 +451,4 @@ const home = StyleSheet.create({
   learnThumb: { width: 80 },
   price: { fontSize: 17, fontWeight: '800', color: colors.text },
   cta: { fontSize: 14, fontWeight: '700', color: colors.primary },
-});
+}));

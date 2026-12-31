@@ -8,7 +8,7 @@ import { useData } from '../context/DataContext';
 import { Batch, Course } from '../data/types';
 import { CoursesSegment, TabParamList } from '../navigation/types';
 import { useI18n } from '../i18n';
-import { colors, sectionColors, spacing } from '../theme';
+import { colors, sectionColors, spacing, themed } from '../theme';
 import { useNow } from '../utils/useNow';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
 
@@ -167,7 +167,7 @@ export function BatchCard({ batch, enrolled }: { batch: Batch; enrolled: boolean
   );
 }
 
-const card = StyleSheet.create({
+const card = themed(() => ({
   shell: { padding: 0, overflow: 'hidden' },
   body: { padding: spacing.lg, paddingTop: spacing.md },
   title: { minHeight: 44, marginBottom: 2 },
@@ -182,4 +182,4 @@ const card = StyleSheet.create({
   },
   price: { fontSize: 18, fontWeight: '800', color: colors.text },
   cta: { fontSize: 14, fontWeight: '700', color: colors.primary },
-});
+}));

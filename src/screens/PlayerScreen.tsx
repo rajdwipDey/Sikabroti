@@ -96,7 +96,7 @@ export default function PlayerScreen({ route, navigation }: Props) {
         <View style={[styles.row, { justifyContent: 'center', gap: 6 }]}>
           {SPEEDS.map((s) => (
             <Pressable key={s} onPress={() => setSpeed(s)} style={[styles.chip, speed === s && styles.chipActive]}>
-              <Text style={[styles.chipText, speed === s && { color: '#fff' }]}>{num(s)}x</Text>
+              <Text style={[styles.chipText, speed === s && { color: colors.bg }]}>{num(s)}x</Text>
             </Pressable>
           ))}
         </View>

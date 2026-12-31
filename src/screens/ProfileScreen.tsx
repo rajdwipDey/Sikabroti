@@ -5,7 +5,8 @@ import { Button, Card, styles } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
 import { useI18n } from '../i18n';
-import { colors, palette, spacing } from '../theme';
+import { LanguageSwitch, ThemeSwitch } from '../navigation/Header';
+import { colors, spacing } from '../theme';
 import { Field, useAuthErrorText } from './auth/AuthForm';
 
 export const initials = (name: string) =>
@@ -19,7 +20,7 @@ export const initials = (name: string) =>
 /** Round badge with the student's initials. */
 export function Avatar({ name, size = 72 }: { name: string; size?: number }) {
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: palette.navy, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ color: '#fff', fontWeight: '800', fontSize: size * 0.38 }}>{initials(name) || '?'}</Text>
     </View>
   );
@@ -119,6 +120,20 @@ export default function ProfileScreen() {
           <Button title={t('editProfile')} icon="create-outline" variant="outline" style={{ marginTop: spacing.md }} onPress={startEdit} />
         </Card>
       )}
+
+      <Text style={[styles.title, { fontSize: 18, marginTop: spacing.lg, marginBottom: spacing.sm }]}>{t('settings')}</Text>
+      <Card>
+        <View style={[styles.row, { marginBottom: spacing.sm }]}>
+          <Ionicons name="contrast-outline" size={18} color={colors.muted} />
+          <Text style={[styles.body, { fontWeight: '700', marginLeft: 8 }]}>{t('appearance')}</Text>
+        </View>
+        <ThemeSwitch />
+        <View style={[styles.row, { marginTop: spacing.lg, marginBottom: spacing.sm }]}>
+          <Ionicons name="language-outline" size={18} color={colors.muted} />
+          <Text style={[styles.body, { fontWeight: '700', marginLeft: 8 }]}>{t('language')}</Text>
+        </View>
+        <LanguageSwitch />
+      </Card>
 
       <Button title={t('logout')} icon="log-out-outline" variant="danger" onPress={() => confirmLogout(t, logout)} style={{ marginTop: spacing.sm }} />
     </ScrollView>
