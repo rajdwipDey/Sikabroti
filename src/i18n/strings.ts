@@ -4,7 +4,7 @@
  */
 export const en = {
   // App & navigation
-  appName: 'Sikkhabroti',
+  appName: 'Biplab Sir',
   tagline: 'Learn, attend, and revise',
   navHome: 'Home',
   navCourses: 'Courses & Batches',
@@ -266,7 +266,7 @@ export const en = {
   errWrongCredentials: 'Wrong email ID or password.',
   errNetwork: 'Can\'t reach the server. Check your internet connection and try again.',
   errServer: 'Something went wrong on the server. Please try again.',
-  serverUnreachable: 'Can\'t reach Sikkhabroti',
+  serverUnreachable: 'Can\'t reach Biplab Sir',
   serverUnreachableHelp: 'Check your internet connection and try again.',
   retry: 'Try again',
   enrollFailed: 'Could not complete this. Please try again.',
@@ -309,7 +309,7 @@ export const en = {
 export type StringKey = keyof typeof en;
 
 export const bn: Record<StringKey, string> = {
-  appName: 'শিক্ষাব্রতী',
+  appName: 'বিপ্লব স্যার',
   tagline: 'শিখুন, ক্লাস করুন, ঝালিয়ে নিন',
   navHome: 'হোম',
   navCourses: 'কোর্স ও ব্যাচ',
@@ -559,7 +559,7 @@ export const bn: Record<StringKey, string> = {
   errWrongCredentials: 'ইমেল আইডি বা পাসওয়ার্ড ভুল।',
   errNetwork: 'সার্ভারের সাথে যোগাযোগ করা যাচ্ছে না। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।',
   errServer: 'সার্ভারে সমস্যা হয়েছে। আবার চেষ্টা করুন।',
-  serverUnreachable: 'শিক্ষাব্রতীর সাথে যোগাযোগ করা যাচ্ছে না',
+  serverUnreachable: 'বিপ্লব স্যারের সার্ভারের সাথে যোগাযোগ করা যাচ্ছে না',
   serverUnreachableHelp: 'ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।',
   retry: 'আবার চেষ্টা করুন',
   enrollFailed: 'কাজটি সম্পূর্ণ করা গেল না। আবার চেষ্টা করুন।',
