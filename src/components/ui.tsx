@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { ImageBackground, Pressable, ScrollView, StyleSheet, Text, TextInput, View, ViewStyle } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, ViewStyle } from 'react-native';
 import { useI18n } from '../i18n';
 import { colors, radius, shadow, spacing, themed } from '../theme';
 
@@ -172,17 +172,14 @@ export function Cover({
   rounded?: boolean;
   children?: React.ReactNode;
 }) {
+  const round = rounded ? { borderRadius: radius.md } : undefined;
   return (
-    <ImageBackground
-      // No photo yet: only the fallback colour shows.
-      source={uri ? { uri } : []}
-      resizeMode="cover"
-      style={[styles.cover, { height, backgroundColor: fallback }, rounded && { borderRadius: radius.md }]}
-      imageStyle={rounded ? { borderRadius: radius.md } : undefined}
-    >
-      {shade && <View style={[StyleSheet.absoluteFill, styles.coverShade, rounded && { borderRadius: radius.md }]} />}
+    <View style={[styles.cover, { height, backgroundColor: fallback }, round]}>
+      {/* Only load a photo when there is one: an Image with no source crashes on Android. */}
+      {uri ? <Image source={{ uri }} resizeMode="cover" style={[StyleSheet.absoluteFill, round]} /> : null}
+      {shade && <View style={[StyleSheet.absoluteFill, styles.coverShade, round]} />}
       {children}
-    </ImageBackground>
+    </View>
   );
 }
 
